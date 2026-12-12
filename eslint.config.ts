@@ -1,3 +1,4 @@
+// Loaded by ESLint through jiti (a devDependency), which runs TypeScript configs.
 import js from "@eslint/js";
 import reactHooks from "eslint-plugin-react-hooks";
 import { defineConfig, globalIgnores } from "eslint/config";
