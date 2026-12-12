@@ -1,0 +1,39 @@
+/* Mattrak extension to the YBZ Design System (style/ybz-tokens.css, copied unchanged).
+ * Only adds tokens; never overrides a shared one.
+ *
+ * Status tones: the one documented exception to "black, white and greys only", decided by
+ * the product owner. Rental and scan statuses keep a restrained meaning colour, shown as a
+ * tinted pill (never a fill, never a row colour): Actif green, Échéance orange, Retard red,
+ * Rendu / Libre / Inconnu grey, Signalé orange. Each tone has a value in both themes, and the
+ * label text stays readable on its tint (WCAG AA) in both. */
+
+:root {
+    --mt-tone-ok-bg: rgba(48, 209, 88, 0.14);
+    --mt-tone-ok-text: #4cd877;
+    --mt-tone-warn-bg: rgba(255, 159, 10, 0.15);
+    --mt-tone-warn-text: #ffb340;
+    --mt-tone-danger-bg: rgba(255, 59, 48, 0.17);
+    --mt-tone-danger-text: #ff7a72;
+    --mt-tone-neutral-bg: var(--c-active);
+    --mt-tone-neutral-text: var(--c-text-2);
+
+    /* Select chevron, a mid grey readable on both grounds. */
+    --mt-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+
+    /* Content width of the admin pages (tables need more than panel-wide). */
+    --mt-content-max: 1200px;
+    /* Login: width of the form column on desktop, height of the radar band on phones. */
+    --mt-login-panel: 440px;
+    --mt-login-hero-mobile: 260px;
+}
+
+:root.light {
+    --mt-tone-ok-bg: rgba(52, 199, 89, 0.16);
+    --mt-tone-ok-text: #1b6e33;
+    --mt-tone-warn-bg: rgba(255, 149, 0, 0.18);
+    --mt-tone-warn-text: #8f4700;
+    --mt-tone-danger-bg: rgba(255, 59, 48, 0.13);
+    --mt-tone-danger-text: #b3160c;
+    --mt-tone-neutral-bg: var(--c-active);
+    --mt-tone-neutral-text: var(--c-text-2);
+}

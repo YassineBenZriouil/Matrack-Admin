@@ -1,8 +1,9 @@
 import { type FormEvent, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import { normalizePlate, RENTAL_STATUSES, type RentalStatus, STATUS_LABELS, STATUS_TONES } from "@shared/model";
-import { Field, Modal, Notice, PageHeader, TableState, Tabs } from "../components/ui";
+import { normalizePlate, plateForDisplay, RENTAL_STATUSES, type RentalStatus, STATUS_LABELS, STATUS_TONES } from "@shared/model";
+import { IconAlert } from "../components/icons";
+import { Field, Modal, Notice, PageHeader, SearchField, TableState, Tabs } from "../components/ui";
 import { formatDate, fromInputDate, isBeforeToday, toInputDate } from "../lib/dates";
 import { errorMessage } from "../lib/errors";
 import {
@@ -41,7 +42,11 @@ export function Rentals() {
     const onlyId = params.get("id");
     const onlyVehicle = params.get("vehicule");
     const scoped = !!(onlyId || onlyVehicle);
-    const [filter, setFilter] = useState<Filter>("open");
+    // ?statut=Overdue (from the overview) opens on that filter.
+    const [filter, setFilter] = useState<Filter>(() => {
+        const s = params.get("statut");
+        return s && (RENTAL_STATUSES as readonly string[]).includes(s) ? (s as RentalStatus) : "open";
+    });
     const [search, setSearch] = useState("");
     const [editing, setEditing] = useState<RentalDoc | "new" | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
@@ -143,10 +148,10 @@ export function Rentals() {
 
             {scoped ? (
                 <div className="toolbar">
-                    <span className="muted">
+                    <span className="toolbar-note">
                         {onlyId
                             ? "Une seule location affichée."
-                            : `Locations du véhicule ${scopeVehicle?.plate ?? "supprimé"}.`}
+                            : `Locations du véhicule ${scopeVehicle?.plate ? plateForDisplay(scopeVehicle.plate) : "supprimé"}.`}
                     </span>
                     <button type="button" className="button small" onClick={() => setParams({})}>
                         Afficher toutes les locations
@@ -165,25 +170,19 @@ export function Rentals() {
             )}
 
             <div className="toolbar">
-                <input
-                    type="search"
-                    className="search"
-                    placeholder="Rechercher une plaque ou un client…"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                />
+                <SearchField value={search} onChange={setSearch} placeholder="Rechercher une plaque ou un client…" />
             </div>
 
             <div className="table-wrap">
                 <table>
                     <thead>
                         <tr>
-                            <th>Plaque</th>
-                            <th>Client</th>
-                            <th>Début</th>
-                            <th>Échéance</th>
-                            <th>Statut</th>
-                            <th className="actions-col">Actions</th>
+                            <th scope="col">Plaque</th>
+                            <th scope="col">Client</th>
+                            <th scope="col">Début</th>
+                            <th scope="col">Échéance</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col" className="actions-col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -196,7 +195,7 @@ export function Rentals() {
                                     <td>
                                         {v ? (
                                             <Link className="plate" to={`/vehicules?id=${v.id}`}>
-                                                {v.plate}
+                                                {plateForDisplay(v.plate)}
                                             </Link>
                                         ) : (
                                             <span className="muted">Véhicule supprimé</span>
@@ -213,7 +212,11 @@ export function Rentals() {
                                     <td>{formatDate(r.startDate)}</td>
                                     <td>
                                         {formatDate(r.dueDate)}
-                                        {late ? <div className="small late-hint">Échéance dépassée</div> : null}
+                                        {late ? (
+                                            <div className="late-hint">
+                                                <IconAlert size={12} /> Échéance dépassée
+                                            </div>
+                                        ) : null}
                                         {r.status === "Returned" && r.returnedAt ? (
                                             <div className="small muted">Rendu le {formatDate(r.returnedAt)}</div>
                                         ) : null}
@@ -374,7 +377,7 @@ function RentalForm({
                 status,
                 notes,
             });
-            onSaved(rental ? "Location mise à jour." : `Location créée pour ${vehicle.plate}.`);
+            onSaved(rental ? "Location mise à jour." : `Location créée pour ${plateForDisplay(vehicle.plate)}.`);
         } catch (err) {
             setError(errorMessage(err));
             setBusy(false);
@@ -390,7 +393,7 @@ function RentalForm({
                         <option value="">Choisir un véhicule…</option>
                         {sortedVehicles.map((v) => (
                             <option key={v.id} value={v.id}>
-                                {[v.plate, v.brand, v.model].filter(Boolean).join(" · ")}
+                                {[v.plate ? plateForDisplay(v.plate) : "", v.brand, v.model].filter(Boolean).join(" · ")}
                                 {openIds.has(v.id) && v.id !== rental?.vehicleId ? " (en location)" : ""}
                             </option>
                         ))}

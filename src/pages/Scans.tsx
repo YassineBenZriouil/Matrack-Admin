@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { plateForDisplay } from "@shared/model";
 import { PageHeader, StatusBadge, TableState } from "../components/ui";
 import { formatDateTime } from "../lib/dates";
 import { fullName, latestScansQuery, type ScanDoc, type UserDoc, useLive, usersQuery } from "../lib/data";
@@ -16,10 +17,10 @@ export function Scans() {
                 <table>
                     <thead>
                         <tr>
-                            <th>Date</th>
-                            <th>Plaque</th>
-                            <th>Agent</th>
-                            <th>Résultat affiché</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Plaque</th>
+                            <th scope="col">Agent</th>
+                            <th scope="col">Résultat affiché</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -29,7 +30,7 @@ export function Scans() {
                                 <tr key={s.id}>
                                     <td className="nowrap">{formatDateTime(s.createdAt)}</td>
                                     <td>
-                                        <span className="plate">{s.plate || "—"}</span>
+                                        <span className="plate">{s.plate ? plateForDisplay(s.plate) : "—"}</span>
                                     </td>
                                     <td>{agent ? fullName(agent) || agent.email : <span className="muted">Compte inconnu</span>}</td>
                                     <td>{s.result ? <StatusBadge status={s.result} /> : "—"}</td>

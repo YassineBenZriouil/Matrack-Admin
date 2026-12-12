@@ -1,7 +1,11 @@
 import { type FormEvent, useState } from "react";
 import { Navigate } from "react-router";
 
-import { Field, Notice } from "../components/ui";
+import { plateForDisplay } from "@shared/model";
+import { IconChevronRight, IconMark } from "../components/icons";
+import { RadarBackground } from "../components/reactbits/Radar/RadarBackground";
+import { ThemeSwitch } from "../components/ThemeSwitch";
+import { Field, Notice, StatusBadge } from "../components/ui";
 import { useAuth } from "../lib/auth";
 import { errorMessage } from "../lib/errors";
 
@@ -28,58 +32,93 @@ export function Login() {
     };
 
     return (
-        <div className="login-page">
-            <div className="login-card">
-                <h1>Mattrak</h1>
-                <p className="muted">Administration de la flotte</p>
-
-                <form onSubmit={submit} className="stack">
-                    {error ? <Notice tone="error">{error}</Notice> : null}
-                    {!error && refusal ? <Notice tone="error">{refusal}</Notice> : null}
-                    <Field label="E-mail">
-                        <input
-                            type="email"
-                            autoComplete="username"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
-                        />
-                    </Field>
-                    <Field label="Mot de passe">
-                        <input
-                            type="password"
-                            autoComplete="current-password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                        />
-                    </Field>
-                    <button type="submit" className="button primary" disabled={busy || state.status === "checking"}>
-                        {busy ? "Connexion…" : "Se connecter"}
-                    </button>
-                </form>
-
-                <details className="first-admin">
-                    <summary>Premier administrateur</summary>
+        <div className="login">
+            <section className="login-hero">
+                <RadarBackground />
+                <div className="brand">
+                    <IconMark size={18} />
+                    <span className="brand-name">Mattrak</span>
+                    <span className="brand-role">Admin</span>
+                </div>
+                <div className="login-hero-copy">
+                    <h1>Chaque plaque, son statut.</h1>
                     <p>
-                        Il n'y a pas d'inscription. Le premier administrateur se crée à la main dans
-                        la console Firebase :
+                        Le panneau d'administration de la flotte : véhicules, locations, agents et signalements, en
+                        direct. Les agents scannent les plaques sur le terrain, vous réglez les statuts ici.
                     </p>
-                    <ol>
-                        <li>
-                            Authentication : ajoutez un utilisateur (e-mail et mot de passe) et copiez
-                            son UID.
-                        </li>
-                        <li>
-                            Firestore : créez le document <code>users/&lt;UID&gt;</code> avec{" "}
-                            <code>email</code>, <code>firstName</code>, <code>lastName</code>,{" "}
-                            <code>role: "admin"</code>, <code>active: true</code> et{" "}
-                            <code>createdAt</code> (horodatage).
-                        </li>
-                    </ol>
-                    <p>Les comptes suivants se créent depuis la page Agents.</p>
-                </details>
-            </div>
+                    <div className="plate-sample" aria-hidden="true">
+                        <span className="plate">{plateForDisplay("12345-ب-6")}</span>
+                        <StatusBadge status="Overdue" />
+                    </div>
+                </div>
+            </section>
+
+            <main className="login-panel">
+                <div className="login-top">
+                    <ThemeSwitch compact />
+                </div>
+
+                <div className="login-form-wrap">
+                    <h2>Connexion</h2>
+                    <p className="login-lead">Réservé aux administrateurs de l'entreprise.</p>
+
+                    <form onSubmit={submit} className="stack login-form">
+                        {error ? <Notice tone="error">{error}</Notice> : null}
+                        {!error && refusal ? <Notice tone="error">{refusal}</Notice> : null}
+                        <Field label="E-mail">
+                            <input
+                                type="email"
+                                autoComplete="username"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                required
+                            />
+                        </Field>
+                        <Field label="Mot de passe">
+                            <input
+                                type="password"
+                                autoComplete="current-password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                required
+                            />
+                        </Field>
+                        <button
+                            type="submit"
+                            className="button primary block"
+                            disabled={busy || state.status === "checking"}
+                        >
+                            {busy ? "Connexion…" : "Se connecter"}
+                        </button>
+                    </form>
+
+                    <details className="first-admin">
+                        <summary>
+                            <IconChevronRight size={14} />
+                            Premier administrateur
+                        </summary>
+                        <p>
+                            Il n'y a pas d'inscription. Le premier administrateur se crée à la main dans la console
+                            Firebase :
+                        </p>
+                        <ol>
+                            <li>
+                                Authentication : ajoutez un utilisateur (e-mail et mot de passe) et copiez son UID.
+                            </li>
+                            <li>
+                                Firestore : créez le document <code>users/&lt;UID&gt;</code> avec <code>email</code>,{" "}
+                                <code>firstName</code>, <code>lastName</code>, <code>role: "admin"</code>,{" "}
+                                <code>active: true</code> et <code>createdAt</code> (horodatage).
+                            </li>
+                        </ol>
+                        <p>Les comptes suivants se créent depuis la page Agents.</p>
+                    </details>
+                </div>
+
+                <p className="credit">
+                    Conçu par <a href="https://ybz.vercel.app">Yassine Ben Zriouil</a>
+                </p>
+            </main>
         </div>
     );
 }

@@ -71,12 +71,12 @@ export function Agents() {
                 <table>
                     <thead>
                         <tr>
-                            <th>Nom</th>
-                            <th>E-mail</th>
-                            <th>Rôle</th>
-                            <th>État</th>
-                            <th>Créé le</th>
-                            <th className="actions-col">Actions</th>
+                            <th scope="col">Nom</th>
+                            <th scope="col">E-mail</th>
+                            <th scope="col">Rôle</th>
+                            <th scope="col">État</th>
+                            <th scope="col">Créé le</th>
+                            <th scope="col" className="actions-col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -112,7 +112,7 @@ export function Agents() {
                                         </select>
                                     </td>
                                     <td>
-                                        <span className={`badge ${u.active ? "tone-ok" : "tone-neutral"}`}>
+                                        <span className={u.active ? "chip" : "chip chip-muted"}>
                                             {u.active ? "Actif" : "Désactivé"}
                                         </span>
                                     </td>

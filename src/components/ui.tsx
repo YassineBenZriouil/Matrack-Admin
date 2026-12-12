@@ -1,9 +1,11 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
 import { type DisplayStatus, STATUS_LABELS, STATUS_TONES } from "@shared/model";
+import { IconAlert, IconCheck, IconClose, IconInfo, IconSearch } from "./icons";
 
+/** Status as a tinted pill: the one colour exception (style/mt-tokens.css). */
 export function StatusBadge({ status }: { status: DisplayStatus | "Reported" }) {
-    return <span className={`badge tone-${STATUS_TONES[status]}`}>{STATUS_LABELS[status]}</span>;
+    return <span className={`badge tone-${STATUS_TONES[status] ?? "neutral"}`}>{STATUS_LABELS[status] ?? status}</span>;
 }
 
 export function PageHeader({
@@ -26,6 +28,9 @@ export function PageHeader({
     );
 }
 
+const NOTICE_ICONS = { error: IconAlert, warn: IconAlert, info: IconInfo, ok: IconCheck } as const;
+
+/** Inline message. Monochrome; an error has the red edge, a warning a strong edge. */
 export function Notice({
     tone,
     children,
@@ -35,9 +40,11 @@ export function Notice({
     children: ReactNode;
     onClose?: () => void;
 }) {
+    const Icon = NOTICE_ICONS[tone];
     return (
         <div className={`notice notice-${tone}`} role={tone === "error" ? "alert" : "status"}>
-            <div>{children}</div>
+            <Icon size={16} />
+            <div className="notice-body">{children}</div>
             {onClose ? (
                 <button type="button" className="link-button" onClick={onClose}>
                     Fermer
@@ -79,8 +86,8 @@ export function Modal({
             <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
                 <div className="modal-head">
                     <h2>{title}</h2>
-                    <button type="button" className="link-button" onClick={onClose}>
-                        Fermer
+                    <button type="button" className="icon-button" onClick={onClose} aria-label="Fermer" title="Fermer">
+                        <IconClose size={14} />
                     </button>
                 </div>
                 {children}
@@ -104,6 +111,30 @@ export function Field({
             {children}
             {hint ? <span className="field-hint">{hint}</span> : null}
         </label>
+    );
+}
+
+/** Search input with its icon. */
+export function SearchField({
+    value,
+    onChange,
+    placeholder,
+}: {
+    value: string;
+    onChange: (value: string) => void;
+    placeholder: string;
+}) {
+    return (
+        <div className="search">
+            <IconSearch size={16} />
+            <input
+                type="search"
+                placeholder={placeholder}
+                aria-label={placeholder.replace(/…$/, "")}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+            />
+        </div>
     );
 }
 

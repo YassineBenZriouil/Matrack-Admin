@@ -1,8 +1,8 @@
 import { type FormEvent, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import { normalizePlate } from "@shared/model";
-import { Field, Modal, Notice, PageHeader, StatusBadge, TableState } from "../components/ui";
+import { normalizePlate, plateForDisplay } from "@shared/model";
+import { Field, Modal, Notice, PageHeader, SearchField, StatusBadge, TableState } from "../components/ui";
 import { errorMessage } from "../lib/errors";
 import {
     backfillPlateKeys,
@@ -71,10 +71,10 @@ export function Vehicles() {
             : count > 0
               ? `\n\n${count} location(s) passée(s) resteront dans l'historique.`
               : "";
-        if (!window.confirm(`Supprimer le véhicule ${v.plate} ?${warning}`)) return;
+        if (!window.confirm(`Supprimer le véhicule ${plateForDisplay(v.plate)} ?${warning}`)) return;
         try {
             await deleteVehicle(v.id);
-            setMessage({ tone: "ok", text: `Véhicule ${v.plate} supprimé.` });
+            setMessage({ tone: "ok", text: `Véhicule ${plateForDisplay(v.plate)} supprimé.` });
         } catch (err) {
             setMessage({ tone: "error", text: errorMessage(err) });
         }
@@ -137,13 +137,7 @@ export function Vehicles() {
             ) : null}
 
             <div className="toolbar">
-                <input
-                    type="search"
-                    className="search"
-                    placeholder="Rechercher une plaque, une marque…"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                />
+                <SearchField value={search} onChange={setSearch} placeholder="Rechercher une plaque, une marque…" />
                 {onlyId ? (
                     <button type="button" className="button small" onClick={() => setParams({})}>
                         Afficher tous les véhicules
@@ -155,12 +149,12 @@ export function Vehicles() {
                 <table>
                     <thead>
                         <tr>
-                            <th>Plaque</th>
-                            <th>Véhicule</th>
-                            <th>Couleur</th>
-                            <th>Année</th>
-                            <th>Statut</th>
-                            <th className="actions-col">Actions</th>
+                            <th scope="col">Plaque</th>
+                            <th scope="col">Véhicule</th>
+                            <th scope="col">Couleur</th>
+                            <th scope="col">Année</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col" className="actions-col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -169,7 +163,7 @@ export function Vehicles() {
                             return (
                                 <tr key={v.id}>
                                     <td>
-                                        <span className="plate">{v.plate || "—"}</span>
+                                        <span className="plate">{v.plate ? plateForDisplay(v.plate) : "—"}</span>
                                         {!v.plateKey ? <div className="small muted">clé manquante</div> : null}
                                     </td>
                                     <td>{[v.brand, v.model].filter(Boolean).join(" ") || "—"}</td>
@@ -268,7 +262,7 @@ function VehicleForm({
         if (
             duplicates.length > 0 &&
             !window.confirm(
-                `Un autre véhicule a déjà cette plaque (${duplicates.map((d) => d.plate).join(", ")}). Enregistrer quand même ?`
+                `Un autre véhicule a déjà cette plaque (${duplicates.map((d) => (d.plate ? plateForDisplay(d.plate) : "—")).join(", ")}). Enregistrer quand même ?`
             )
         )
             return;
@@ -277,7 +271,7 @@ function VehicleForm({
         setBusy(true);
         try {
             await saveVehicle(vehicle?.id ?? null, input, rentals);
-            onSaved(vehicle ? `Véhicule ${plate.trim()} mis à jour.` : `Véhicule ${plate.trim()} ajouté.`);
+            onSaved(vehicle ? `Véhicule ${plateForDisplay(plate.trim())} mis à jour.` : `Véhicule ${plateForDisplay(plate.trim())} ajouté.`);
         } catch (err) {
             setError(errorMessage(err));
             setBusy(false);
@@ -285,18 +279,18 @@ function VehicleForm({
     };
 
     return (
-        <Modal title={vehicle ? `Modifier ${vehicle.plate}` : "Nouveau véhicule"} onClose={onClose}>
+        <Modal title={vehicle ? `Modifier ${plateForDisplay(vehicle.plate)}` : "Nouveau véhicule"} onClose={onClose}>
             <form onSubmit={submit} className="stack">
                 {error ? <Notice tone="error">{error}</Notice> : null}
                 <Field
                     label="Plaque"
                     hint={key ? <>Clé de recherche : <code>{key}</code></> : "Telle qu'elle est écrite, ex. 12345-ب-6"}
                 >
-                    <input value={plate} onChange={(e) => setPlate(e.target.value)} required />
+                    <input className="plate-input" value={plate} onChange={(e) => setPlate(e.target.value)} required />
                 </Field>
                 {duplicates.length > 0 ? (
                     <Notice tone="warn">
-                        Cette plaque existe déjà : {duplicates.map((d) => [d.plate, d.brand, d.model].filter(Boolean).join(" ")).join(" ; ")}.
+                        Cette plaque existe déjà : {duplicates.map((d) => [d.plate ? plateForDisplay(d.plate) : "", d.brand, d.model].filter(Boolean).join(" ")).join(" ; ")}.
                     </Notice>
                 ) : null}
                 <div className="grid-2">

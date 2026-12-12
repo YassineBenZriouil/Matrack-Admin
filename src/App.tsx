@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { useAuth } from "./lib/auth";
 import { Agents } from "./pages/Agents";
 import { Login } from "./pages/Login";
+import { Overview } from "./pages/Overview";
 import { Rentals } from "./pages/Rentals";
 import { Reports } from "./pages/Reports";
 import { Scans } from "./pages/Scans";
@@ -22,13 +23,13 @@ export function App() {
             <Routes>
                 <Route path="/connexion" element={<Login />} />
                 <Route element={<AdminOnly />}>
-                    <Route index element={<Navigate to="/locations" replace />} />
+                    <Route index element={<Overview />} />
                     <Route path="locations" element={<Rentals />} />
                     <Route path="vehicules" element={<Vehicles />} />
                     <Route path="signalements" element={<Reports />} />
                     <Route path="agents" element={<Agents />} />
                     <Route path="scans" element={<Scans />} />
-                    <Route path="*" element={<Navigate to="/locations" replace />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>
             </Routes>
         </BrowserRouter>

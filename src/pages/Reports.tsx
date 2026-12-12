@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { plateForDisplay } from "@shared/model";
+import { IconMapPin } from "../components/icons";
 import { Notice, PageHeader, StatusBadge, TableState, Tabs } from "../components/ui";
 import { useAdmin } from "../lib/auth";
 import { formatDateTime, seconds } from "../lib/dates";
@@ -87,13 +89,13 @@ export function Reports() {
                 <table>
                     <thead>
                         <tr>
-                            <th>Plaque</th>
-                            <th>Location</th>
-                            <th>Agent</th>
-                            <th>Date</th>
-                            <th>Note</th>
-                            <th>Position</th>
-                            <th className="actions-col">Actions</th>
+                            <th scope="col">Plaque</th>
+                            <th scope="col">Location</th>
+                            <th scope="col">Agent</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Note</th>
+                            <th scope="col">Position</th>
+                            <th scope="col" className="actions-col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -109,11 +111,11 @@ export function Reports() {
                                     <td>
                                         {vehicle ? (
                                             <Link className="plate" to={`/vehicules?id=${vehicle.id}`}>
-                                                {r.plate || vehicle.plate}
+                                                {plateForDisplay(r.plate || vehicle.plate)}
                                             </Link>
                                         ) : (
                                             <>
-                                                <span className="plate">{r.plate || "—"}</span>
+                                                <span className="plate">{r.plate ? plateForDisplay(r.plate) : "—"}</span>
                                                 <div className="small muted">Véhicule inconnu</div>
                                             </>
                                         )}
@@ -150,7 +152,9 @@ export function Reports() {
                                                 href={`https://www.google.com/maps?q=${r.location.latitude},${r.location.longitude}`}
                                                 target="_blank"
                                                 rel="noreferrer"
+                                                className="map-link"
                                             >
+                                                <IconMapPin size={14} />
                                                 Ouvrir la carte
                                             </a>
                                         ) : (
@@ -163,7 +167,7 @@ export function Reports() {
                                     <td className="actions-col">
                                         <button
                                             type="button"
-                                            className={r.resolved ? "button small" : "button small primary"}
+                                            className="button small"
                                             disabled={busyId === r.id}
                                             onClick={() => void toggle(r)}
                                         >
