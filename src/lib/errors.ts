@@ -17,6 +17,9 @@ const MESSAGES: Record<string, string> = {
     "deadline-exceeded": "Le serveur met trop de temps à répondre. Réessayez.",
     "not-found": "Document introuvable (il a peut-être été supprimé).",
     "resource-exhausted": "Quota Firebase gratuit dépassé pour aujourd'hui.",
+    "failed-precondition":
+        "Index Firestore manquant ou en cours de création (firebase deploy --only firestore:indexes).",
+    aborted: "Conflit avec une autre modification. Réessayez.",
 };
 
 export function errorMessage(err: unknown): string {

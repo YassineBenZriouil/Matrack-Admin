@@ -2,6 +2,7 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } fr
 import { doc, onSnapshot } from "firebase/firestore";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 
+import { DEMO, DEMO_ADMIN_UID, demoState } from "./demo";
 import { errorMessage } from "./errors";
 import { auth, db } from "./firebase";
 import type { UserDoc } from "./data";
@@ -27,7 +28,7 @@ const DISABLED = "Ce compte administrateur est désactivé.";
 const NO_PROFILE =
     "Aucune fiche utilisateur pour ce compte. Créez le document users/{uid} dans la console Firebase.";
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     const [state, setState] = useState<AuthState>({ status: "checking" });
     const [refusal, setRefusal] = useState<string | null>(null);
 
@@ -90,6 +91,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         </AuthContext.Provider>
     );
 }
+
+/** Demo mode: signed in as a made-up admin; any e-mail and password work. */
+function DemoAuthProvider({ children }: { children: ReactNode }) {
+    const signedIn = useCallback((): AuthState => {
+        const profile = demoState().users.find((u) => u.id === DEMO_ADMIN_UID);
+        if (!profile) throw new Error("Demo fixtures have no demo admin");
+        const user = {
+            uid: profile.id,
+            email: profile.email,
+            displayName: [profile.firstName, profile.lastName].filter(Boolean).join(" "),
+            emailVerified: true,
+            isAnonymous: false,
+        } as unknown as User;
+        return { status: "admin", user, profile };
+    }, []);
+    const [state, setState] = useState<AuthState>(signedIn);
+
+    const login = useCallback(async () => setState(signedIn()), [signedIn]);
+    const logout = useCallback(async () => setState({ status: "signedOut" }), []);
+
+    return (
+        <AuthContext.Provider value={{ state, refusal: null, login, logout }}>
+            {children}
+        </AuthContext.Provider>
+    );
+}
+
+export const AuthProvider = DEMO ? DemoAuthProvider : FirebaseAuthProvider;
 
 export function useAuth(): AuthContextValue {
     const ctx = useContext(AuthContext);

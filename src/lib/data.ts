@@ -2,6 +2,9 @@
  * Firestore reads and writes for the admin panel. Schema: shared/model.ts.
  * Every write runs as the signed-in admin (Firestore rules let admins write
  * everything). Old documents may miss fields, so reads are typed loosely.
+ *
+ * Demo mode (VITE_DEMO=1, see ./demo.ts): the live lists read in-memory
+ * sample data and the writes change it; Firestore is never touched.
  */
 import {
     addDoc,
@@ -9,17 +12,22 @@ import {
     deleteDoc,
     deleteField,
     doc,
+    type DocumentReference,
+    getDoc,
+    getDocs,
     limit,
     onSnapshot,
     orderBy,
     query,
     type Query,
+    runTransaction,
     serverTimestamp,
     setDoc,
     Timestamp,
     updateDoc,
     where,
     writeBatch,
+    type WriteBatch,
 } from "firebase/firestore";
 import {
     createUserWithEmailAndPassword,
@@ -27,11 +35,13 @@ import {
     sendPasswordResetEmail,
     signOut,
 } from "firebase/auth";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import {
+    MAX_PLATE_LENGTH,
     normalizePlate,
     plateFields,
+    RENTAL_STATUSES,
     type Rental,
     type RentalStatus,
     type Report,
@@ -40,6 +50,7 @@ import {
     type UserProfile,
     type Vehicle,
 } from "@shared/model";
+import { DEMO, demoId, demoNow, demoState, type DemoState, demoSubscribe, demoWrite } from "./demo";
 import { errorMessage } from "./errors";
 import { auth, db, getSecondaryAuth } from "./firebase";
 
@@ -82,38 +93,90 @@ export function openRentalOf(vehicleId: string, rentals: RentalDoc[]): RentalDoc
 
 /* --------------------------------------------------------------- queries */
 
-// Module-level constants: stable references for useLive's effect.
-export const usersQuery = collection(db, "users");
-export const vehiclesQuery = collection(db, "vehicles");
-export const rentalsQuery = collection(db, "rentals");
-export const reportsQuery = collection(db, "reports");
-export const openReportsQuery = query(reportsQuery, where("resolved", "==", false));
-export const latestScansQuery = query(
-    collection(db, "scans"),
-    orderBy("createdAt", "desc"),
-    limit(300)
+/**
+ * What useLive subscribes to: a Firestore query, or in demo mode a selector
+ * on the in-memory data. Build them once at module level (stable references).
+ */
+export type LiveSource = {
+    readonly query: Query | null;
+    readonly select: (s: DemoState) => readonly object[];
+};
+
+function source(build: () => Query, select: LiveSource["select"]): LiveSource {
+    return { query: DEMO ? null : build(), select };
+}
+
+const newestFirst = (a: { createdAt?: { seconds: number } | null }, b: typeof a) =>
+    (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0);
+
+export const usersQuery = source(() => collection(db, "users"), (s) => s.users);
+export const vehiclesQuery = source(() => collection(db, "vehicles"), (s) => s.vehicles);
+export const rentalsQuery = source(() => collection(db, "rentals"), (s) => s.rentals);
+export const reportsQuery = source(() => collection(db, "reports"), (s) => s.reports);
+export const openReportsQuery = source(
+    () => query(collection(db, "reports"), where("resolved", "==", false)),
+    (s) => s.reports.filter((r) => !r.resolved)
+);
+export const latestScansQuery = source(
+    () => query(collection(db, "scans"), orderBy("createdAt", "desc"), limit(300)),
+    (s) => [...s.scans].sort(newestFirst).slice(0, 300)
 );
 
 export type Live<T> = { items: T[]; loading: boolean; error: string | null };
 
 /** Live list of a query's documents (doc id in `id`). */
-export function useLive<T>(q: Query): Live<T> {
+function useFirestoreLive<T>(q: LiveSource): Live<T> {
     const [state, setState] = useState<Live<T>>({ items: [], loading: true, error: null });
-    useEffect(
-        () =>
-            onSnapshot(
-                q,
-                (snap) =>
-                    setState({
-                        items: snap.docs.map((d) => ({ ...d.data(), id: d.id }) as T),
-                        loading: false,
-                        error: null,
-                    }),
-                (err) => setState((s) => ({ ...s, loading: false, error: errorMessage(err) }))
-            ),
-        [q]
-    );
+    useEffect(() => {
+        if (!q.query) return;
+        return onSnapshot(
+            q.query,
+            (snap) =>
+                setState({
+                    items: snap.docs.map((d) => ({ ...d.data(), id: d.id }) as T),
+                    loading: false,
+                    error: null,
+                }),
+            (err) => setState((s) => ({ ...s, loading: false, error: errorMessage(err) }))
+        );
+    }, [q]);
     return state;
+}
+
+function useDemoLive<T>(q: LiveSource): Live<T> {
+    const data = useSyncExternalStore(demoSubscribe, demoState);
+    return useMemo(
+        () => ({ items: q.select(data) as T[], loading: false, error: null }),
+        [q, data]
+    );
+}
+
+export const useLive: <T>(q: LiveSource) => Live<T> = DEMO ? useDemoLive : useFirestoreLive;
+
+/* -------------------------------------------------------------- helpers */
+
+const MAX_BATCH = 450; // a batch holds at most 500 writes
+
+type Write = (b: WriteBatch) => void;
+
+/** Commit writes in as few batches as possible (one, atomically, up to 450). */
+async function commitWrites(writes: Write[]): Promise<void> {
+    for (let i = 0; i < writes.length; i += MAX_BATCH) {
+        const batch = writeBatch(db);
+        writes.slice(i, i + MAX_BATCH).forEach((w) => w(batch));
+        await batch.commit();
+    }
+}
+
+function fail(message: string): never {
+    throw new Error(message);
+}
+
+/** A copy of `obj` without `keys` (for demo writes that delete fields). */
+function without<T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
+    const copy = { ...obj };
+    for (const k of keys) delete copy[k];
+    return copy;
 }
 
 /* ---------------------------------------------------------------- agents */
@@ -125,15 +188,18 @@ export type NewAgent = {
     lastName: string;
 };
 
-function profileData(a: Omit<NewAgent, "password">) {
+function profileFields(a: Omit<NewAgent, "password">) {
     return {
         email: a.email.trim().toLowerCase(),
         firstName: a.firstName.trim(),
         lastName: a.lastName.trim(),
         role: "agent" as Role,
         active: true,
-        createdAt: serverTimestamp(),
     };
+}
+
+function profileData(a: Omit<NewAgent, "password">) {
+    return { ...profileFields(a), createdAt: serverTimestamp() };
 }
 
 /** Thrown when the Auth account exists but its profile could not be written. */
@@ -156,6 +222,14 @@ export class ProfileWriteError extends Error {
  * written with the admin's own session.
  */
 export async function createAgent(agent: NewAgent): Promise<string> {
+    if (!agent.email.trim()) fail("Saisissez une adresse e-mail.");
+    if (DEMO) {
+        const id = demoId("agent");
+        await demoWrite(`Agent ${agent.email} créé`, (d) => {
+            d.users = [...d.users, { ...profileFields(agent), id, createdAt: demoNow() }];
+        });
+        return id;
+    }
     const secondary = getSecondaryAuth();
     try {
         const cred = await createUserWithEmailAndPassword(
@@ -189,19 +263,44 @@ export async function writeAgentProfile(
     uid: string,
     agent: Omit<NewAgent, "password">
 ): Promise<void> {
+    if (DEMO) {
+        return demoWrite(`Fiche ${uid} enregistrée`, (d) => {
+            d.users = [
+                ...d.users.filter((u) => u.id !== uid),
+                { ...profileFields(agent), id: uid, createdAt: demoNow() },
+            ];
+        });
+    }
     await setDoc(doc(db, "users", uid), profileData(agent));
 }
 
 export async function setUserActive(uid: string, active: boolean): Promise<void> {
+    if (DEMO) {
+        return demoWrite(`Agent ${uid} ${active ? "activé" : "désactivé"}`, (d) => {
+            d.users = d.users.map((u) => (u.id === uid ? { ...u, active } : u));
+        });
+    }
     await updateDoc(doc(db, "users", uid), { active });
 }
 
 export async function setUserRole(uid: string, role: Role): Promise<void> {
+    if (role !== "admin" && role !== "agent") fail("Rôle inconnu.");
+    if (DEMO) {
+        return demoWrite(`Rôle de ${uid} : ${role}`, (d) => {
+            d.users = d.users.map((u) => (u.id === uid ? { ...u, role } : u));
+        });
+    }
     await updateDoc(doc(db, "users", uid), { role });
 }
 
 export async function sendReset(email: string): Promise<void> {
-    await sendPasswordResetEmail(auth, email);
+    const to = email.trim();
+    if (!to) fail("Cet agent n'a pas d'adresse e-mail.");
+    if (DEMO) {
+        console.info(`[demo] Pas d'e-mail envoyé (réinitialisation pour ${to}).`);
+        return;
+    }
+    await sendPasswordResetEmail(auth, to);
 }
 
 /* -------------------------------------------------------------- vehicles */
@@ -217,23 +316,38 @@ export type VehicleInput = {
 
 /**
  * Create or update a vehicle. When the plate key changes, the key copied
- * onto the vehicle's rentals is updated too, so agents still find them.
+ * onto the vehicle's rentals and onto its open reports is updated in the same
+ * batch, so agents still find them (the app matches both by plateKey).
+ *
+ * `_rentals` is kept for the callers' signature only: the vehicle's rentals
+ * are read from Firestore, so a list that hasn't loaded yet can't leave
+ * stale keys behind.
  */
 export async function saveVehicle(
     id: string | null,
     input: VehicleInput,
-    rentals: RentalDoc[]
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    _rentals: RentalDoc[]
 ): Promise<void> {
     const plate = plateFields(input.plate);
-    const base = {
+    if (!plate.plateKey) fail("Plaque invalide : saisissez au moins une lettre ou un chiffre.");
+    if (plate.plate.length > MAX_PLATE_LENGTH) {
+        fail(`Plaque trop longue (${MAX_PLATE_LENGTH} caractères maximum).`);
+    }
+    if (input.year !== null && (!Number.isInteger(input.year) || input.year < 1950 || input.year > 2100)) {
+        fail("Année invalide.");
+    }
+    const notes = input.notes.trim();
+    const fields = {
         ...plate,
         brand: input.brand.trim(),
         model: input.model.trim(),
         color: input.color.trim(),
-        updatedAt: serverTimestamp(),
     };
-    const notes = input.notes.trim();
 
+    if (DEMO) return demoSaveVehicle(id, fields, input.year, notes);
+
+    const base = { ...fields, updatedAt: serverTimestamp() };
     if (!id) {
         await addDoc(collection(db, "vehicles"), {
             ...base,
@@ -244,21 +358,98 @@ export async function saveVehicle(
         return;
     }
 
-    const batch = writeBatch(db);
-    batch.update(doc(db, "vehicles", id), {
-        ...base,
-        year: input.year ?? deleteField(),
-        notes: notes || deleteField(),
-    });
-    for (const r of rentals) {
-        if (r.vehicleId === id && r.plateKey !== plate.plateKey) {
-            batch.update(doc(db, "rentals", r.id), { plateKey: plate.plateKey });
+    const ref = doc(db, "vehicles", id);
+    const [current, rentalSnap] = await Promise.all([
+        getDoc(ref),
+        getDocs(query(collection(db, "rentals"), where("vehicleId", "==", id))),
+    ]);
+    if (!current.exists()) fail("Ce véhicule n'existe plus (il a peut-être été supprimé).");
+    const oldKey = vehicleKey(current.data() as VehicleDoc);
+
+    const writes: Write[] = [
+        (b) =>
+            b.update(ref, {
+                ...base,
+                year: input.year ?? deleteField(),
+                notes: notes || deleteField(),
+            }),
+    ];
+    for (const r of rentalSnap.docs) {
+        if (r.data().plateKey !== plate.plateKey) {
+            writes.push((b) => b.update(r.ref, { plateKey: plate.plateKey }));
         }
     }
-    await batch.commit();
+    if (oldKey !== plate.plateKey) {
+        for (const reportRef of await openReportsToRekey(id, oldKey)) {
+            writes.push((b) => b.update(reportRef, { plateKey: plate.plateKey }));
+        }
+    }
+    await commitWrites(writes);
+}
+
+/**
+ * Open reports that belong to this vehicle: those linked to it by vehicleId,
+ * plus those filed by plate only (vehicleId null, e.g. the car was unknown
+ * when reported) under its old key, unless another vehicle shares that key.
+ */
+async function openReportsToRekey(vehicleId: string, oldKey: string): Promise<DocumentReference[]> {
+    const reports = collection(db, "reports");
+    const [byVehicle, byKey, sameKey] = await Promise.all([
+        getDocs(query(reports, where("vehicleId", "==", vehicleId), where("resolved", "==", false))),
+        oldKey
+            ? getDocs(query(reports, where("plateKey", "==", oldKey), where("resolved", "==", false)))
+            : null,
+        oldKey
+            ? getDocs(query(collection(db, "vehicles"), where("plateKey", "==", oldKey), limit(2)))
+            : null,
+    ]);
+    const keyIsShared = sameKey?.docs.some((d) => d.id !== vehicleId) ?? false;
+    const refs = new Map(byVehicle.docs.map((d) => [d.id, d.ref]));
+    for (const d of byKey?.docs ?? []) {
+        const owner = (d.data() as ReportDoc).vehicleId ?? null;
+        if (owner === vehicleId || (owner === null && !keyIsShared)) refs.set(d.id, d.ref);
+    }
+    return [...refs.values()];
+}
+
+function demoSaveVehicle(
+    id: string | null,
+    fields: Pick<Vehicle, "plate" | "plateKey" | "plateDigits" | "brand" | "model" | "color">,
+    year: number | null,
+    notes: string
+): Promise<void> {
+    const now = demoNow();
+    const extra = { ...(year !== null ? { year } : {}), ...(notes ? { notes } : {}) };
+    return demoWrite(`Véhicule ${fields.plate} enregistré`, (d) => {
+        if (!id) {
+            d.vehicles = [...d.vehicles, { ...fields, ...extra, id: demoId("vehicle"), createdAt: now, updatedAt: now }];
+            return;
+        }
+        const old = d.vehicles.find((v) => v.id === id);
+        const oldKey = old ? vehicleKey(old) : "";
+        const keyIsShared = d.vehicles.some((v) => v.id !== id && vehicleKey(v) === oldKey);
+        d.vehicles = d.vehicles.map((v) => {
+            if (v.id !== id) return v;
+            return { ...without(v, ["year", "notes"]), ...fields, ...extra, updatedAt: now };
+        });
+        d.rentals = d.rentals.map((r) => (r.vehicleId === id ? { ...r, plateKey: fields.plateKey } : r));
+        if (oldKey !== fields.plateKey) {
+            d.reports = d.reports.map((r) =>
+                !r.resolved &&
+                (r.vehicleId === id || (r.vehicleId === null && r.plateKey === oldKey && !keyIsShared))
+                    ? { ...r, plateKey: fields.plateKey }
+                    : r
+            );
+        }
+    });
 }
 
 export async function deleteVehicle(id: string): Promise<void> {
+    if (DEMO) {
+        return demoWrite(`Véhicule ${id} supprimé`, (d) => {
+            d.vehicles = d.vehicles.filter((v) => v.id !== id);
+        });
+    }
     await deleteDoc(doc(db, "vehicles", id));
 }
 
@@ -284,7 +475,24 @@ export async function backfillPlateKeys(
     rentals: RentalDoc[]
 ): Promise<{ vehicles: number; rentals: number }> {
     const { staleVehicles, staleRentals, byId } = staleKeys(vehicles, rentals);
-    const writes: Array<(b: ReturnType<typeof writeBatch>) => void> = [];
+    if (DEMO) {
+        const now = demoNow();
+        await demoWrite("Clés de recherche ajoutées", (d) => {
+            const ids = new Set(staleVehicles.map((v) => v.id));
+            d.vehicles = d.vehicles.map((v) => {
+                if (!ids.has(v.id)) return v;
+                const { plateKey, plateDigits } = plateFields(v.plate);
+                return { ...v, plateKey, plateDigits, updatedAt: now };
+            });
+            const rentalIds = new Set(staleRentals.map((r) => r.id));
+            d.rentals = d.rentals.map((r) => {
+                const v = byId.get(r.vehicleId);
+                return rentalIds.has(r.id) && v ? { ...r, plateKey: vehicleKey(v) } : r;
+            });
+        });
+        return { vehicles: staleVehicles.length, rentals: staleRentals.length };
+    }
+    const writes: Write[] = [];
     for (const v of staleVehicles) {
         const { plateKey, plateDigits } = plateFields(v.plate);
         writes.push((b) =>
@@ -297,12 +505,7 @@ export async function backfillPlateKeys(
         const plateKey = vehicleKey(v);
         writes.push((b) => b.update(doc(db, "rentals", r.id), { plateKey }));
     }
-    // A batch holds at most 500 writes.
-    for (let i = 0; i < writes.length; i += 400) {
-        const batch = writeBatch(db);
-        writes.slice(i, i + 400).forEach((w) => w(batch));
-        await batch.commit();
-    }
+    await commitWrites(writes);
     return { vehicles: staleVehicles.length, rentals: staleRentals.length };
 }
 
@@ -320,23 +523,48 @@ export type RentalInput = {
     notes: string;
 };
 
+function checkStatus(status: RentalStatus): void {
+    if (!RENTAL_STATUSES.includes(status)) fail(`Statut inconnu : ${String(status)}.`);
+}
+
+/** Throws a French message when the input can't make a valid rental. */
+function checkRental(input: RentalInput): void {
+    if (!input.vehicleId) fail("Choisissez un véhicule.");
+    if (!input.plateKey) fail("Ce véhicule n'a pas de plaque valide. Corrigez-le d'abord.");
+    if (!input.clientName.trim()) fail("Indiquez le nom du client.");
+    if (!input.startDate || !input.dueDate) fail("Indiquez la date de début et la date d'échéance.");
+    if (input.dueDate.toMillis() < input.startDate.toMillis()) {
+        fail("L'échéance ne peut pas précéder le début.");
+    }
+    checkStatus(input.status);
+}
+
+/**
+ * Create or update a rental. On update, returnedAt is decided from the
+ * stored document inside a transaction (not from the possibly stale copy on
+ * screen): it is kept when the rental was already Returned, stamped when it
+ * becomes Returned, and cleared for any other status.
+ */
 export async function saveRental(
     existing: RentalDoc | null,
     input: RentalInput
 ): Promise<void> {
+    checkRental(input);
     const phone = input.clientPhone.trim();
     const document = input.clientDocument.trim();
     const notes = input.notes.trim();
-    const base = {
+    const fields = {
         vehicleId: input.vehicleId,
         plateKey: input.plateKey,
         clientName: input.clientName.trim(),
         startDate: input.startDate,
         dueDate: input.dueDate,
         status: input.status,
-        updatedAt: serverTimestamp(),
     };
 
+    if (DEMO) return demoSaveRental(existing, fields, { phone, document, notes });
+
+    const base = { ...fields, updatedAt: serverTimestamp() };
     if (!existing) {
         await addDoc(collection(db, "rentals"), {
             ...base,
@@ -349,37 +577,113 @@ export async function saveRental(
         return;
     }
 
-    const returnedAt =
-        input.status !== "Returned"
-            ? { returnedAt: null }
-            : existing.returnedAt
-              ? {}
-              : { returnedAt: serverTimestamp() };
-    await updateDoc(doc(db, "rentals", existing.id), {
-        ...base,
-        ...returnedAt,
-        clientPhone: phone || deleteField(),
-        clientDocument: document || deleteField(),
-        notes: notes || deleteField(),
+    const ref = doc(db, "rentals", existing.id);
+    await runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) fail("Cette location n'existe plus (elle a peut-être été supprimée).");
+        tx.update(ref, {
+            ...base,
+            ...returnedAtUpdate(snap.data() as RentalDoc, input.status),
+            clientPhone: phone || deleteField(),
+            clientDocument: document || deleteField(),
+            notes: notes || deleteField(),
+        });
     });
 }
 
-/** Manual status change. Returned stamps returnedAt; any other status clears it. */
+/** The returnedAt change for a status change, given the stored rental. */
+function returnedAtUpdate(stored: Pick<RentalDoc, "status" | "returnedAt">, status: RentalStatus) {
+    if (status !== "Returned") return { returnedAt: null };
+    if (stored.status === "Returned" && stored.returnedAt) return {};
+    return { returnedAt: serverTimestamp() };
+}
+
+function demoSaveRental(
+    existing: RentalDoc | null,
+    fields: Pick<Rental, "vehicleId" | "plateKey" | "clientName" | "startDate" | "dueDate" | "status">,
+    extra: { phone: string; document: string; notes: string }
+): Promise<void> {
+    const now = demoNow();
+    const optional = {
+        ...(extra.phone ? { clientPhone: extra.phone } : {}),
+        ...(extra.document ? { clientDocument: extra.document } : {}),
+        ...(extra.notes ? { notes: extra.notes } : {}),
+    };
+    return demoWrite(existing ? "Location mise à jour" : "Location créée", (d) => {
+        if (!existing) {
+            d.rentals = [
+                ...d.rentals,
+                {
+                    ...fields,
+                    ...optional,
+                    id: demoId("rental"),
+                    returnedAt: fields.status === "Returned" ? now : null,
+                    createdAt: now,
+                    updatedAt: now,
+                },
+            ];
+            return;
+        }
+        d.rentals = d.rentals.map((r) => {
+            if (r.id !== existing.id) return r;
+            const rest = without(r, ["clientPhone", "clientDocument", "notes"]);
+            const keep = fields.status === "Returned" && r.status === "Returned" && r.returnedAt;
+            return {
+                ...rest,
+                ...fields,
+                ...optional,
+                returnedAt: fields.status !== "Returned" ? null : keep ? r.returnedAt : now,
+                updatedAt: now,
+            };
+        });
+    });
+}
+
+/**
+ * Manual status change, status and returnedAt in one transactional write:
+ * Returned stamps returnedAt (kept if already Returned); any other status
+ * clears it.
+ */
 export async function setRentalStatus(rental: RentalDoc, status: RentalStatus): Promise<void> {
-    const returnedAt =
-        status !== "Returned"
-            ? null
-            : rental.status === "Returned" && rental.returnedAt
-              ? rental.returnedAt
-              : serverTimestamp();
-    await updateDoc(doc(db, "rentals", rental.id), {
-        status,
-        returnedAt,
-        updatedAt: serverTimestamp(),
+    checkStatus(status);
+    if (DEMO) {
+        const now = demoNow();
+        return demoWrite(`Location ${rental.id} : ${status}`, (d) => {
+            d.rentals = d.rentals.map((r) =>
+                r.id !== rental.id
+                    ? r
+                    : {
+                          ...r,
+                          status,
+                          returnedAt:
+                              status !== "Returned"
+                                  ? null
+                                  : r.status === "Returned" && r.returnedAt
+                                    ? r.returnedAt
+                                    : now,
+                          updatedAt: now,
+                      }
+            );
+        });
+    }
+    const ref = doc(db, "rentals", rental.id);
+    await runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) fail("Cette location n'existe plus (elle a peut-être été supprimée).");
+        tx.update(ref, {
+            status,
+            ...returnedAtUpdate(snap.data() as RentalDoc, status),
+            updatedAt: serverTimestamp(),
+        });
     });
 }
 
 export async function deleteRental(id: string): Promise<void> {
+    if (DEMO) {
+        return demoWrite(`Location ${id} supprimée`, (d) => {
+            d.rentals = d.rentals.filter((r) => r.id !== id);
+        });
+    }
     await deleteDoc(doc(db, "rentals", id));
 }
 
@@ -390,6 +694,18 @@ export async function setReportResolved(
     resolved: boolean,
     adminUid: string
 ): Promise<void> {
+    if (DEMO) {
+        const now = demoNow();
+        return demoWrite(`Signalement ${id} ${resolved ? "traité" : "rouvert"}`, (d) => {
+            d.reports = d.reports.map((r) =>
+                r.id !== id
+                    ? r
+                    : resolved
+                      ? { ...r, resolved: true, resolvedAt: now, resolvedBy: adminUid }
+                      : { ...r, resolved: false, resolvedAt: null, resolvedBy: null }
+            );
+        });
+    }
     await updateDoc(
         doc(db, "reports", id),
         resolved

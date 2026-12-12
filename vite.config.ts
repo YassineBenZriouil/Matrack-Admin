@@ -18,8 +18,39 @@ export default defineConfig({
     resolve: {
         alias: { "@shared": sharedDir },
     },
-    // The Firebase SDK alone is most of the bundle; that is expected here.
-    build: { chunkSizeWarningLimit: 1200 },
+    // On Vercel there is no .env file: the same EXPO_PUBLIC_FIREBASE_* names
+    // set as project env vars are read from process.env (Vite's loadEnv
+    // exposes every process.env key that matches envPrefix).
+    build: {
+        // Firestore alone is ~500 kB minified; it gets its own chunk.
+        chunkSizeWarningLimit: 600,
+        rolldownOptions: {
+            output: {
+                // Vendor chunks (Rolldown's replacement for manualChunks):
+                // they change less often than the app code, so they stay
+                // cached across deploys.
+                codeSplitting: {
+                    groups: [
+                        {
+                            name: "firebase-firestore",
+                            test: /node_modules[\\/]@firebase[\\/](firestore|webchannel-wrapper)[\\/]/,
+                            priority: 3,
+                        },
+                        {
+                            name: "firebase",
+                            test: /node_modules[\\/](@firebase|firebase|idb|tslib)[\\/]/,
+                            priority: 2,
+                        },
+                        {
+                            name: "react",
+                            test: /node_modules[\\/](react|react-dom|react-router|scheduler|cookie|set-cookie-parser)[\\/]/,
+                            priority: 1,
+                        },
+                    ],
+                },
+            },
+        },
+    },
     server: {
         port: 5174,
         fs: { allow: [adminDir, sharedDir] },
