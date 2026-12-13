@@ -1342,7 +1342,7 @@ a.plate {
     margin-top: var(--ybz-space-2);
 }
 
-.first-admin {
+.contact-line {
     margin-top: var(--ybz-space-8);
     padding-top: var(--ybz-space-4);
     border-top: 1px solid var(--ybz-divider-color);
@@ -1350,39 +1350,8 @@ a.plate {
     color: var(--ybz-color-text-muted);
 }
 
-.first-admin summary {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-    color: var(--ybz-color-text-secondary);
-    list-style: none;
-    border-radius: var(--ybz-radius-chip);
-}
-
-.first-admin summary::-webkit-details-marker {
-    display: none;
-}
-
-.first-admin summary svg {
-    transition: transform var(--ybz-motion-duration-tab) var(--ybz-motion-easing-enter);
-}
-
-.first-admin[open] summary svg {
-    transform: rotate(90deg);
-}
-
-.first-admin p {
-    margin-top: var(--ybz-space-3);
-}
-
-.first-admin ol {
-    margin: var(--ybz-space-3) 0 0;
-    padding-left: 18px;
-}
-
-.first-admin li + li {
-    margin-top: 6px;
+.contact-line a {
+    color: var(--ybz-color-text-primary);
 }
 
 .credit {

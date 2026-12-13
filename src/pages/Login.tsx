@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Navigate } from "react-router";
 
 import { plateForDisplay } from "@shared/model";
-import { IconChevronRight, IconMark } from "../components/icons";
+import { IconMark } from "../components/icons";
 import { RadarBackground } from "../components/reactbits/Radar/RadarBackground";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import { Field, Notice, StatusBadge } from "../components/ui";
@@ -96,27 +96,10 @@ export function Login() {
                         </button>
                     </form>
 
-                    <details className="first-admin">
-                        <summary>
-                            <IconChevronRight size={14} />
-                            Premier administrateur
-                        </summary>
-                        <p>
-                            Il n'y a pas d'inscription. Le premier administrateur se crée à la main dans la console
-                            Firebase :
-                        </p>
-                        <ol>
-                            <li>
-                                Authentication : ajoutez un utilisateur (e-mail et mot de passe) et copiez son UID.
-                            </li>
-                            <li>
-                                Firestore : créez le document <code>users/&lt;UID&gt;</code> avec <code>email</code>,{" "}
-                                <code>firstName</code>, <code>lastName</code>, <code>role: "admin"</code>,{" "}
-                                <code>active: true</code> et <code>createdAt</code> (horodatage).
-                            </li>
-                        </ol>
-                        <p>Les comptes suivants se créent depuis la page Agents.</p>
-                    </details>
+                    <p className="contact-line">
+                        Vous souhaitez Mattrak pour votre entreprise ?{" "}
+                        <a href="https://ybz.vercel.app">Contactez-moi</a>.
+                    </p>
                 </div>
 
                 <p className="credit">
