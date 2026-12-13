@@ -25,11 +25,11 @@
 
 ## Highlights
 
-- **Statuses set by hand.** The admin chooses Actif, Échéance, Retard or Rendu for each rental. Late rentals are highlighted, never changed automatically.
+- **Statuses set by hand.** The admin chooses Active, Due, Overdue or Returned (Actif, Échéance, Retard, Rendu in French) for each rental. Late rentals are highlighted, never changed automatically.
 - **Agents without a backend.** Accounts are created from the browser through a second Firebase app, so the admin's own session stays put. No Cloud Function, free Spark plan.
 - **Reports from the field** arrive live, with the agent's note and, when shared, their position.
 - **Every scan is logged**, per agent, with its result.
-- **Dark and light**, in the YBZ Design System, desktop and phone. All UI text is in French.
+- **Dark and light**, in the YBZ Design System, desktop and phone. English by default, with French available from the EN | FR switch.
 
 ## Screens
 

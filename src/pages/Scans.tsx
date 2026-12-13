@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { plateForDisplay } from "@shared/model";
+import { useI18n } from "../i18n/admin";
 import { PageHeader, StatusBadge, TableState } from "../components/ui";
 import { formatDateTime } from "../lib/dates";
 import { fullName, latestScansQuery, type ScanDoc, type UserDoc, useLive, usersQuery } from "../lib/data";
@@ -8,19 +9,20 @@ import { fullName, latestScansQuery, type ScanDoc, type UserDoc, useLive, usersQ
 export function Scans() {
     const scans = useLive<ScanDoc>(latestScansQuery);
     const users = useLive<UserDoc>(usersQuery);
+    const { t } = useI18n();
     const userById = useMemo(() => new Map(users.items.map((u) => [u.id, u])), [users.items]);
 
     return (
         <>
-            <PageHeader title="Scans" subtitle="Les 300 derniers scans de plaque, tous agents confondus. Lecture seule." />
+            <PageHeader title={t.nav.scans} subtitle={t.scans.subtitle} />
             <div className="table-wrap">
                 <table>
                     <thead>
                         <tr>
-                            <th scope="col">Date</th>
-                            <th scope="col">Plaque</th>
-                            <th scope="col">Agent</th>
-                            <th scope="col">Résultat affiché</th>
+                            <th scope="col">{t.common.date}</th>
+                            <th scope="col">{t.common.plate}</th>
+                            <th scope="col">{t.common.agent}</th>
+                            <th scope="col">{t.scans.result}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -32,7 +34,7 @@ export function Scans() {
                                     <td>
                                         <span className="plate">{s.plate ? plateForDisplay(s.plate) : "—"}</span>
                                     </td>
-                                    <td>{agent ? fullName(agent) || agent.email : <span className="muted">Compte inconnu</span>}</td>
+                                    <td>{agent ? fullName(agent) || agent.email : <span className="muted">{t.scans.unknownAccount}</span>}</td>
                                     <td>{s.result ? <StatusBadge status={s.result} /> : "—"}</td>
                                 </tr>
                             );
@@ -43,7 +45,7 @@ export function Scans() {
                     loading={scans.loading}
                     error={scans.error}
                     empty={scans.items.length === 0}
-                    emptyText="Aucun scan pour l'instant. Chaque plaque lue par un agent dans l'application apparaît ici."
+                    emptyText={t.scans.empty}
                 />
             </div>
         </>

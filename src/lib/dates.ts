@@ -1,5 +1,7 @@
 import { Timestamp } from "firebase/firestore";
 
+import { getLang, localeOf } from "../i18n/core";
+
 type TsLike = { toDate(): Date } | null | undefined;
 
 function pad(n: number): string {
@@ -42,14 +44,16 @@ export function isBeforeToday(value: TsLike): boolean {
     return d !== null && d.getTime() < startOfToday().getTime();
 }
 
+/** The date in the UI language's format: 13/12/2026 (en-GB and fr-FR are both day first). */
 export function formatDate(value: TsLike): string {
-    return asDate(value)?.toLocaleDateString("fr-FR") ?? "—";
+    return asDate(value)?.toLocaleDateString(localeOf(getLang())) ?? "—";
 }
 
 export function formatDateTime(value: TsLike): string {
     const d = asDate(value);
     if (!d) return "—";
-    return `${d.toLocaleDateString("fr-FR")} ${d.toLocaleTimeString("fr-FR", {
+    const locale = localeOf(getLang());
+    return `${d.toLocaleDateString(locale)} ${d.toLocaleTimeString(locale, {
         hour: "2-digit",
         minute: "2-digit",
     })}`;

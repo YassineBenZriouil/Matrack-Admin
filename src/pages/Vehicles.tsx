@@ -1,11 +1,11 @@
 import { type FormEvent, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import { normalizePlate, plateForDisplay, STATUS_LABELS } from "@shared/model";
+import { normalizePlate, plateForDisplay } from "@shared/model";
 import { IconTrash } from "../components/icons";
 import { Field, Modal, Notice, PageHeader, SearchField, StatusBadge, TableState, useConfirm } from "../components/ui";
 import { errorMessage } from "../lib/errors";
-import { count, quote } from "../lib/text";
+import { type AdminDict, useI18n } from "../i18n/admin";
 import {
     backfillPlateKeys,
     deleteVehicle,
@@ -29,9 +29,9 @@ import {
  * "12345-ب-6 (Dacia Logan)", for sentences. On screen the plate goes through
  * plateForDisplay; an accessible name (`spoken`) keeps the plain text.
  */
-function vehicleLabel(v: VehicleDoc, spoken = false): string {
+function vehicleLabel(t: AdminDict, v: VehicleDoc, spoken = false): string {
     const name = [v.brand, v.model].filter(Boolean).join(" ");
-    const plate = !v.plate ? "sans plaque" : spoken ? v.plate : plateForDisplay(v.plate);
+    const plate = !v.plate ? t.vehicles.noPlate : spoken ? v.plate : plateForDisplay(v.plate);
     return name ? `${plate} (${name})` : plate;
 }
 
@@ -46,6 +46,7 @@ export function Vehicles() {
     const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
     const [maintaining, setMaintaining] = useState(false);
     const [confirmDialog, confirm] = useConfirm();
+    const { t, lang } = useI18n();
 
     const byVehicle = useMemo(() => rentalsByVehicle(rentals.items), [rentals.items]);
 
@@ -77,33 +78,36 @@ export function Vehicles() {
                 if (key && vehicleKey(v).includes(key)) return true;
                 return `${v.brand ?? ""} ${v.model ?? ""}`.toLowerCase().includes(text);
             })
-            .sort((a, b) => vehicleKey(a).localeCompare(vehicleKey(b), "fr"));
-    }, [vehicles.items, search, onlyId]);
+            .sort((a, b) => vehicleKey(a).localeCompare(vehicleKey(b), lang));
+    }, [vehicles.items, search, onlyId, lang]);
 
     const remove = async (v: VehicleDoc) => {
         const own = byVehicle.get(v.id) ?? [];
         const current = vehicleStatus(own);
         const rented = isRented(current)
-            ? `Il est en location (${STATUS_LABELS[current.status] ?? current.status}, ${current.rental?.clientName || "client sans nom"}). `
+            ? t.vehicles.rentedNow(
+                  t.status[current.status] ?? current.status,
+                  current.rental?.clientName || t.rentals.unnamedClient
+              )
             : "";
         const kept =
             own.length === 0
                 ? ""
                 : own.length === 1
-                  ? `Sa location reste dans Locations, sous ${quote("Véhicule supprimé")}. `
-                  : `Ses ${own.length} locations restent dans Locations, sous ${quote("Véhicule supprimé")}. `;
+                  ? t.vehicles.keptOne
+                  : t.vehicles.keptMany(own.length);
         const ok = await confirm({
-            title: "Supprimer le véhicule",
-            body: `Supprimer le véhicule ${vehicleLabel(v)} ?`,
-            detail: `${rented}${kept}Les agents ne le trouveront plus en scannant sa plaque. Cette action est définitive.`,
-            action: "Supprimer",
+            title: t.vehicles.deleteTitle,
+            body: t.vehicles.deleteBody(vehicleLabel(t, v)),
+            detail: `${rented}${kept}${t.vehicles.deleteDetail}`,
+            action: t.common.delete,
             danger: true,
         });
         if (!ok) return;
         setMessage(null);
         try {
             await deleteVehicle(v.id);
-            setMessage({ tone: "ok", text: `Véhicule ${vehicleLabel(v)} supprimé.` });
+            setMessage({ tone: "ok", text: t.vehicles.deleted(vehicleLabel(t, v)) });
         } catch (err) {
             setMessage({ tone: "error", text: errorMessage(err) });
         }
@@ -111,10 +115,10 @@ export function Vehicles() {
 
     const maintain = async () => {
         const ok = await confirm({
-            title: "Mettre à jour les clés de plaque",
-            body: `Ajouter les clés de recherche à ${count(stale.staleVehicles.length, "véhicule", "véhicules")} et ${count(stale.staleRentals.length, "location", "locations")} ?`,
-            detail: "Les agents pourront alors trouver ces véhicules en scannant leur plaque. Les autres champs ne changent pas.",
-            action: "Mettre à jour",
+            title: t.vehicles.keysTitle,
+            body: t.vehicles.keysBody(stale.staleVehicles.length, stale.staleRentals.length),
+            detail: t.vehicles.keysDetail,
+            action: t.vehicles.keysAction,
         });
         if (!ok) return;
         setMaintaining(true);
@@ -123,7 +127,7 @@ export function Vehicles() {
             const done = await backfillPlateKeys(vehicles.items, rentals.items);
             setMessage({
                 tone: "ok",
-                text: `Clés mises à jour : ${count(done.vehicles, "véhicule", "véhicules")}, ${count(done.rentals, "location", "locations")}.`,
+                text: t.vehicles.keysDone(done.vehicles, done.rentals),
             });
         } catch (err) {
             setMessage({ tone: "error", text: errorMessage(err) });
@@ -137,8 +141,8 @@ export function Vehicles() {
     return (
         <>
             <PageHeader
-                title="Véhicules"
-                subtitle={vehicles.loading ? "Chargement…" : `${count(vehicles.items.length, "véhicule", "véhicules")} dans la flotte.`}
+                title={t.nav.vehicles}
+                subtitle={vehicles.loading ? t.common.loading : t.vehicles.inFleet(vehicles.items.length)}
                 actions={
                     <>
                         {/* Maintenance: shown only while some old documents miss their keys. */}
@@ -147,14 +151,14 @@ export function Vehicles() {
                                 type="button"
                                 className="button"
                                 disabled={maintaining}
-                                title="Ajoute plateKey et plateDigits aux anciennes fiches qui n'ont que la plaque."
+                                title={t.vehicles.keysButtonTitle}
                                 onClick={() => void maintain()}
                             >
-                                {maintaining ? "Mise à jour…" : `Mettre à jour les clés de plaque (${staleCount})`}
+                                {maintaining ? t.vehicles.updating : t.vehicles.keysButton(staleCount)}
                             </button>
                         ) : null}
                         <button type="button" className="button primary" onClick={() => setEditing("new")}>
-                            Nouveau véhicule
+                            {t.vehicles.newVehicle}
                         </button>
                     </>
                 }
@@ -167,10 +171,10 @@ export function Vehicles() {
             ) : null}
 
             <div className="toolbar">
-                <SearchField value={search} onChange={setSearch} placeholder="Rechercher une plaque, une marque…" />
+                <SearchField value={search} onChange={setSearch} placeholder={t.vehicles.search} />
                 {onlyId ? (
                     <button type="button" className="button small" onClick={() => setParams({})}>
-                        Afficher tous les véhicules
+                        {t.vehicles.showAll}
                     </button>
                 ) : null}
             </div>
@@ -179,25 +183,25 @@ export function Vehicles() {
                 <table>
                     <thead>
                         <tr>
-                            <th scope="col">Plaque</th>
-                            <th scope="col">Statut</th>
-                            <th scope="col">Véhicule</th>
-                            <th scope="col">Couleur</th>
-                            <th scope="col">Année</th>
+                            <th scope="col">{t.common.plate}</th>
+                            <th scope="col">{t.common.status}</th>
+                            <th scope="col">{t.vehicles.vehicle}</th>
+                            <th scope="col">{t.vehicles.color}</th>
+                            <th scope="col">{t.vehicles.year}</th>
                             <th scope="col" className="actions-col">
-                                Actions
+                                {t.common.actions}
                             </th>
                         </tr>
                     </thead>
                     <tbody>
                         {shown.map((v) => {
                             const { status } = vehicleStatus(byVehicle.get(v.id));
-                            const label = vehicleLabel(v, true);
+                            const label = vehicleLabel(t, v, true);
                             return (
                                 <tr key={v.id}>
                                     <td>
                                         <span className="plate">{v.plate ? plateForDisplay(v.plate) : "—"}</span>
-                                        {!v.plateKey ? <div className="small muted">Clé de recherche manquante</div> : null}
+                                        {!v.plateKey ? <div className="small muted">{t.vehicles.missingKey}</div> : null}
                                     </td>
                                     <td>
                                         <div className="badges">
@@ -211,16 +215,16 @@ export function Vehicles() {
                                     <td className="actions-col">
                                         <div className="row-actions">
                                             <Link className="button small" to={`/locations?vehicule=${v.id}`}>
-                                                Locations
+                                                {t.nav.rentals}
                                             </Link>
                                             <button type="button" className="button small" onClick={() => setEditing(v)}>
-                                                Modifier
+                                                {t.common.edit}
                                             </button>
                                             <button
                                                 type="button"
                                                 className="button small icon"
-                                                aria-label={`Supprimer le véhicule ${label}`}
-                                                title="Supprimer le véhicule"
+                                                aria-label={t.vehicles.deleteAria(label)}
+                                                title={t.vehicles.deleteTitle}
                                                 onClick={() => void remove(v)}
                                             >
                                                 <IconTrash size={16} />
@@ -238,8 +242,8 @@ export function Vehicles() {
                     empty={shown.length === 0}
                     emptyText={
                         search || onlyId
-                            ? "Aucun véhicule ne correspond à cette recherche."
-                            : `Aucun véhicule pour l'instant. Ajoutez le premier avec ${quote("Nouveau véhicule")}.`
+                            ? t.vehicles.emptySearch
+                            : t.vehicles.emptyNone
                     }
                 />
             </div>
@@ -282,6 +286,7 @@ function VehicleForm({
     const [notes, setNotes] = useState(vehicle?.notes ?? "");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const { t } = useI18n();
 
     const key = normalizePlate(plate);
     const duplicates = key
@@ -292,25 +297,25 @@ function VehicleForm({
         e.preventDefault();
         setError(null);
         if (!key) {
-            setError("Saisissez une plaque contenant au moins une lettre ou un chiffre.");
+            setError(t.vehicles.needPlate);
             return;
         }
         let yearValue: number | null = null;
         if (year.trim()) {
             yearValue = Number(year);
             if (!Number.isInteger(yearValue) || yearValue < 1950 || yearValue > 2100) {
-                setError("Année invalide : saisissez une année entre 1950 et 2100.");
+                setError(t.vehicles.badYear);
                 return;
             }
         }
         // A duplicate plate is shown above the buttons, and the save button
-        // then reads "Enregistrer quand même": that is the confirmation.
+        // then reads "Save anyway": that is the confirmation.
         const input: VehicleInput = { plate, brand, model, color, year: yearValue, notes };
         setBusy(true);
         try {
             await saveVehicle(vehicle?.id ?? null, input, rentals);
             const shown = plateForDisplay(plate.trim());
-            onSaved(vehicle ? `Véhicule ${shown} mis à jour.` : `Véhicule ${shown} ajouté.`);
+            onSaved(vehicle ? t.vehicles.updated(shown) : t.vehicles.added(shown));
         } catch (err) {
             setError(errorMessage(err));
             setBusy(false);
@@ -320,48 +325,50 @@ function VehicleForm({
     return (
         <Modal
             title={
-                !vehicle ? "Nouveau véhicule" : vehicle.plate ? `Modifier ${plateForDisplay(vehicle.plate)}` : "Modifier le véhicule"
+                !vehicle
+                    ? t.vehicles.newVehicle
+                    : vehicle.plate
+                      ? t.vehicles.editPlate(plateForDisplay(vehicle.plate))
+                      : t.vehicles.editTitle
             }
             onClose={onClose}
         >
             <form onSubmit={submit} className="stack">
                 {error ? <Notice tone="error">{error}</Notice> : null}
                 <Field
-                    label="Plaque"
-                    hint={key ? <>Clé de recherche : <code>{key}</code></> : "Telle qu'elle est écrite, ex. 12345-ب-6"}
+                    label={t.common.plate}
+                    hint={key ? <>{t.vehicles.keyHint}<code>{key}</code></> : t.vehicles.plateHint}
                 >
                     <input className="plate-input" value={plate} onChange={(e) => setPlate(e.target.value)} required />
                 </Field>
                 {duplicates.length > 0 ? (
                     <Notice tone="warn">
-                        Un autre véhicule a déjà cette plaque :{" "}
-                        {duplicates.map((d) => vehicleLabel(d)).join(" ; ")}. Les agents risquent de tomber sur
-                        l'un ou l'autre.
+                        {t.vehicles.duplicate(duplicates.map((d) => vehicleLabel(t, d)))}
                     </Notice>
                 ) : null}
                 <div className="grid-2">
-                    <Field label="Marque">
+                    <Field label={t.vehicles.brand}>
                         <input value={brand} onChange={(e) => setBrand(e.target.value)} />
                     </Field>
-                    <Field label="Modèle">
+                    <Field label={t.vehicles.model}>
                         <input value={model} onChange={(e) => setModel(e.target.value)} />
                     </Field>
-                    <Field label="Couleur">
+                    <Field label={t.vehicles.color}>
                         <input value={color} onChange={(e) => setColor(e.target.value)} />
                     </Field>
-                    <Field label="Année">
+                    <Field label={t.vehicles.year}>
                         <input inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
                     </Field>
                 </div>
-                <Field label="Notes">
+                <Field label={t.common.notes}>
                     <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
                 </Field>
                 <div className="form-actions">
                     <button type="button" className="button" onClick={onClose}>
-                        Annuler
+                        {t.common.cancel}
                     </button>
                     <button type="submit" className="button primary" disabled={busy}>
-                        {busy ? "Enregistrement…" : duplicates.length > 0 ? "Enregistrer quand même" : "Enregistrer"}
+                        {busy ? t.common.saving : duplicates.length > 0 ? t.common.saveAnyway : t.common.save}
                     </button>
                 </div>
             </form>

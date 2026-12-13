@@ -6,7 +6,7 @@ import { CountUpNumber } from "../components/reactbits/CountUp/CountUpNumber";
 import { IconCar, IconChevronRight, IconFlag, IconRental, IconUsers } from "../components/icons";
 import { Notice, PageHeader, StatusBadge } from "../components/ui";
 import { formatDate, formatDateTime, isBeforeToday, seconds } from "../lib/dates";
-import { count, quote } from "../lib/text";
+import { useI18n } from "../i18n/admin";
 import {
     fullName,
     isRented,
@@ -26,7 +26,7 @@ import {
 
 const LIST_SIZE = 5;
 
-/** Marked Retard, or due date passed while still open (to be set by hand). */
+/** Marked Overdue, or due date passed while still open (to be set by hand). */
 function needsAttention(r: RentalDoc): boolean {
     if (r.status === "Overdue") return true;
     return r.status !== "Returned" && isBeforeToday(r.dueDate);
@@ -37,6 +37,7 @@ export function Overview() {
     const vehicles = useLive<VehicleDoc>(vehiclesQuery);
     const users = useLive<UserDoc>(usersQuery);
     const reports = useLive<ReportDoc>(openReportsQuery);
+    const { t } = useI18n();
 
     const vehicleById = useMemo(() => new Map(vehicles.items.map((v) => [v.id, v])), [vehicles.items]);
     const userById = useMemo(() => new Map(users.items.map((u) => [u.id, u])), [users.items]);
@@ -69,60 +70,56 @@ export function Overview() {
 
     return (
         <>
-            <PageHeader title="Aperçu" subtitle="La flotte en direct : ce qui demande une action aujourd'hui." />
+            <PageHeader title={t.nav.overview} subtitle={t.overview.subtitle} />
             {error ? <Notice tone="error">{error}</Notice> : null}
 
-            <section className="stats" aria-label="Chiffres clés">
+            <section className="stats" aria-label={t.overview.keyFigures}>
                 <Stat
                     to="/locations?statut=Overdue"
-                    label="En retard"
+                    label={t.overview.overdue}
                     Icon={IconRental}
                     value={overdue}
                     loading={rentals.loading}
-                    foot={
-                        unmarked > 0
-                            ? `Et ${count(unmarked, "autre échéance dépassée", "autres échéances dépassées")}`
-                            : `Locations marquées ${quote("Retard")}`
-                    }
+                    foot={unmarked > 0 ? t.overview.otherPastDue(unmarked) : t.overview.markedOverdue(t.status.Overdue)}
                 />
                 <Stat
                     to="/signalements"
-                    label="Signalements"
+                    label={t.nav.reports}
                     Icon={IconFlag}
                     value={reports.items.length}
                     loading={reports.loading}
-                    foot="Ouverts, à traiter"
+                    foot={t.overview.reportsFoot}
                 />
                 <Stat
                     to="/agents"
-                    label="Agents"
+                    label={t.nav.agents}
                     Icon={IconUsers}
                     value={agents.length}
                     loading={users.loading}
-                    foot={activeAgents === agents.length ? `${count(activeAgents, "actif", "actifs")}` : `${count(activeAgents, "actif", "actifs")} sur ${agents.length}`}
+                    foot={t.overview.agentsFoot(activeAgents, agents.length)}
                 />
                 <Stat
                     to="/vehicules"
-                    label="Véhicules"
+                    label={t.nav.vehicles}
                     Icon={IconCar}
                     value={vehicles.items.length}
                     loading={vehicles.loading || rentals.loading}
-                    foot={`${rentedVehicles} en location`}
+                    foot={t.overview.rentedFoot(rentedVehicles)}
                 />
             </section>
 
             <div className="panels">
                 <section className="panel" aria-labelledby="late-title">
                     <div className="panel-head">
-                        <h2 id="late-title">Échéances dépassées</h2>
+                        <h2 id="late-title">{t.overview.lateTitle}</h2>
                         <Link to="/locations">
-                            Locations <IconChevronRight size={14} />
+                            {t.nav.rentals} <IconChevronRight size={14} />
                         </Link>
                     </div>
                     {rentals.loading ? (
-                        <p className="rows-empty">Chargement…</p>
+                        <p className="rows-empty">{t.common.loading}</p>
                     ) : late.length === 0 ? (
-                        <p className="rows-empty">Aucune location en retard.</p>
+                        <p className="rows-empty">{t.overview.noLate}</p>
                     ) : (
                         <ul className="rows">
                             {late.map((r) => {
@@ -132,11 +129,11 @@ export function Overview() {
                                         <div className="row-main">
                                             <div className="row-title">
                                                 <Link className="plate" to={`/locations?id=${r.id}`}>
-                                                    {v?.plate ? plateForDisplay(v.plate) : r.plateKey || "Véhicule supprimé"}
+                                                    {v?.plate ? plateForDisplay(v.plate) : r.plateKey || t.common.deletedVehicle}
                                                 </Link>
                                             </div>
                                             <div className="row-sub">
-                                                {r.clientName || "—"} · échéance {formatDate(r.dueDate)}
+                                                {r.clientName || "—"} · {t.overview.dueOn(formatDate(r.dueDate))}
                                             </div>
                                         </div>
                                         <StatusBadge status={r.status} />
@@ -149,15 +146,15 @@ export function Overview() {
 
                 <section className="panel" aria-labelledby="reports-title">
                     <div className="panel-head">
-                        <h2 id="reports-title">Derniers signalements</h2>
+                        <h2 id="reports-title">{t.overview.latestReports}</h2>
                         <Link to="/signalements">
-                            Signalements <IconChevronRight size={14} />
+                            {t.nav.reports} <IconChevronRight size={14} />
                         </Link>
                     </div>
                     {reports.loading ? (
-                        <p className="rows-empty">Chargement…</p>
+                        <p className="rows-empty">{t.common.loading}</p>
                     ) : latestReports.length === 0 ? (
-                        <p className="rows-empty">Aucun signalement ouvert.</p>
+                        <p className="rows-empty">{t.overview.noOpenReports}</p>
                     ) : (
                         <ul className="rows">
                             {latestReports.map((r) => {
@@ -170,7 +167,7 @@ export function Overview() {
                                                 <span className="plate">{r.plate ? plateForDisplay(r.plate) : vehicle ? vehicleKey(vehicle) : "—"}</span>
                                             </div>
                                             <div className="row-sub">
-                                                {(agent && fullName(agent)) || r.agentEmail || "Agent inconnu"}
+                                                {(agent && fullName(agent)) || r.agentEmail || t.overview.unknownAgent}
                                                 {r.note ? ` · ${r.note}` : ""}
                                             </div>
                                         </div>
@@ -201,6 +198,7 @@ function Stat({
     loading: boolean;
     foot: string;
 }) {
+    const { t } = useI18n();
     return (
         <Link to={to} className="stat">
             <span className="stat-head">
@@ -208,7 +206,7 @@ function Stat({
                 <Icon size={16} />
             </span>
             <CountUpNumber value={value} loading={loading} />
-            <span className="stat-foot">{loading ? "Chargement…" : foot}</span>
+            <span className="stat-foot">{loading ? t.common.loading : foot}</span>
         </Link>
     );
 }

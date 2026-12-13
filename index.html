@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -9,32 +9,35 @@
          OS). When nothing is saved, the landing page (/) follows the OS and the dashboard (/admin)
          is dark, matching src/landing/theme.ts and src/theme/theme.ts. YBZ tokens are dark by
          default; .light on <html> switches to light. vercel.json allows this script by its
-         sha256: any edit, even whitespace, needs the hash recomputed (see CLAUDE.md). -->
+         sha256: any edit, even whitespace, needs the hash recomputed (see CLAUDE.md).
+         The page language is English by default; src/i18n/core.ts sets <html lang> to the
+         saved choice (localStorage.language) when the app starts. -->
     <script>(function(){var t=null;try{t=localStorage.getItem('theme')}catch(e){}if(t==='auto')t='system';var a=/^\/admin(\/|$)/.test(location.pathname);if(t!=='dark'&&t!=='light'&&t!=='system')t=a?'dark':'system';var l=t==='light'||(t==='system'&&matchMedia('(prefers-color-scheme: light)').matches);var r=document.documentElement;r.classList.toggle('light',l);r.style.colorScheme=l?'light':'dark';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',l?'#f5f5f7':'#000000')})()</script>
-    <title>Mattrak · Chaque plaque, son statut</title>
+    <title>Mattrak · Every plate, its status</title>
     <meta
       name="description"
-      content="Mattrak est l’application de contrôle des plaques d’une société de location de voitures. Les agents scannent une plaque et voient la voiture, sa location et son statut, fixé par l’administrateur."
+      content="Mattrak is the plate-checking app of a car-rental company. Agents scan a plate and see the car, its rental and its status, set by the administrator."
     />
     <link rel="canonical" href="https://ybz-matrack.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://ybz-matrack.vercel.app/" />
     <meta property="og:site_name" content="Mattrak" />
-    <meta property="og:locale" content="fr_FR" />
-    <meta property="og:title" content="Mattrak · Chaque plaque, son statut" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:title" content="Mattrak · Every plate, its status" />
     <meta
       property="og:description"
-      content="Les agents scannent une plaque avec le téléphone et voient la voiture, sa location et un statut en un mot, fixé par l’administrateur depuis son espace web."
+      content="Agents scan a plate with the phone and see the car, its rental and a one-word status, set by the administrator from the web dashboard."
     />
     <meta property="og:image" content="https://ybz-matrack.vercel.app/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://ybz-matrack.vercel.app/og.png" />
-    <meta name="twitter:title" content="Mattrak · Chaque plaque, son statut" />
+    <meta name="twitter:title" content="Mattrak · Every plate, its status" />
     <meta
       name="twitter:description"
-      content="Les agents scannent une plaque avec le téléphone et voient la voiture, sa location et un statut en un mot, fixé par l’administrateur depuis son espace web."
+      content="Agents scan a plate with the phone and see the car, its rental and a one-word status, set by the administrator from the web dashboard."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

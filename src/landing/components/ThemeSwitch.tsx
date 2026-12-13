@@ -1,17 +1,15 @@
-// Sombre / Clair / Auto segmented control (YBZ tab track), the same three choices as the app's
+// Dark / Light / Auto segmented control (YBZ tab track), the same three choices as the app's
 // settings. A radio group: arrow keys move the choice, and only the checked option is in the
 // tab order.
 import { useRef, type KeyboardEvent } from 'react';
+import { useI18n } from '../../i18n/landing';
 import { useTheme, type ThemePref } from '../theme';
 
-const OPTIONS: { value: ThemePref; label: string }[] = [
-  { value: 'dark', label: 'Sombre' },
-  { value: 'light', label: 'Clair' },
-  { value: 'system', label: 'Auto' },
-];
+const OPTIONS: ThemePref[] = ['dark', 'light', 'system'];
 
 export default function ThemeSwitch() {
   const { pref, choose } = useTheme();
+  const { t } = useI18n();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
@@ -22,17 +20,17 @@ export default function ThemeSwitch() {
     const n = (i + step + OPTIONS.length) % OPTIONS.length;
     const next = OPTIONS[n];
     if (!next) return;
-    choose(next.value);
+    choose(next);
     refs.current[n]?.focus();
   };
 
   return (
-    <div className="segmented" role="radiogroup" aria-label="Thème">
-      {OPTIONS.map((o, i) => {
-        const on = o.value === pref;
+    <div className="segmented" role="radiogroup" aria-label={t.theme.label}>
+      {OPTIONS.map((value, i) => {
+        const on = value === pref;
         return (
           <button
-            key={o.value}
+            key={value}
             ref={(el) => {
               refs.current[i] = el;
             }}
@@ -40,10 +38,10 @@ export default function ThemeSwitch() {
             role="radio"
             aria-checked={on}
             tabIndex={on ? 0 : -1}
-            onClick={() => choose(o.value)}
+            onClick={() => choose(value)}
             onKeyDown={(e) => onKeyDown(e, i)}
           >
-            {o.label}
+            {t.theme[value]}
           </button>
         );
       })}

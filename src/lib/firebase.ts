@@ -7,6 +7,7 @@ import {
 } from "firebase/auth";
 import { type Firestore, getFirestore } from "firebase/firestore";
 
+import { getLang } from "../i18n/core";
 import { DEMO } from "./demo";
 
 // The same Firebase project as the mobile app, configured by the six
@@ -63,7 +64,8 @@ function disabledInDemo<T extends object>(name: string): T {
 function init(): { app: FirebaseApp; auth: Auth; db: Firestore } {
     const app = getOrInit(PRIMARY);
     const auth = getAuth(app);
-    auth.languageCode = "fr";
+    // Firebase e-mails (password resets) follow the UI language; data.ts sets it again at send time.
+    auth.languageCode = getLang();
     return { app, auth, db: getFirestore(app) };
 }
 

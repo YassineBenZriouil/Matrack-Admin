@@ -520,7 +520,7 @@ td select {
 /* ------------------------------------------------------- segmented control */
 
 /* YBZ segmented control: a track with one pill. In the 200px sidebar the three labels
-   (Sombre / Clair / Auto) size the segments, so each keeps the same side padding and the
+   (Dark / Light / Auto, or Sombre / Clair / Auto) size the segments, so each keeps the same side padding and the
    longest word never overflows; the spare width is shared out. */
 .segmented {
     display: flex;
@@ -572,6 +572,13 @@ td select {
 
 .segmented-compact .segment {
     width: 32px;
+    flex: none;
+    padding: 0;
+}
+
+/* EN | FR beside the compact theme switch: two-letter segments, as tall as the icons. */
+.segmented-lang .segment {
+    width: 36px;
     flex: none;
     padding: 0;
 }
@@ -1313,6 +1320,7 @@ a.plate {
 .login-top {
     display: flex;
     justify-content: flex-end;
+    gap: var(--ybz-space-2);
 }
 
 .login-form-wrap {
@@ -1622,5 +1630,20 @@ a.plate {
     .overlay,
     .sheet-layer {
         animation: none;
+    }
+}
+
+/* Small phones: the login's EN | FR and theme switches sit at the top right of the hero, on the
+   brand's row. Below 420px the Admin label gives way, and below 360px the wordmark too, so the
+   two never overlap (the mark stays, and the page title names the product). */
+@media (max-width: 419.98px) {
+    .login-hero .brand-role {
+        display: none;
+    }
+}
+
+@media (max-width: 359.98px) {
+    .login-hero .brand-name {
+        display: none;
     }
 }

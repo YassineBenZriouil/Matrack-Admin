@@ -6,7 +6,10 @@
 export type DisplayStatus = 'Active' | 'Due' | 'Overdue' | 'Returned' | 'Available' | 'Unknown';
 export type BadgeStatus = DisplayStatus | 'Reported';
 
-/** One-word French labels (the UI language). Keys stay English in the database. */
+/**
+ * One-word French labels, as in the app. The page shows them through src/i18n/landing.ts, which
+ * uses these for French and has the English ones. Keys stay English in the database.
+ */
 export const STATUS_LABELS: Record<BadgeStatus, string> = {
   Active: 'Actif',
   Due: 'Échéance',

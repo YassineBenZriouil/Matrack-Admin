@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { plateForDisplay } from "@shared/model";
 import { IconMapPin } from "../components/icons";
 import { Notice, PageHeader, StatusBadge, TableState, Tabs } from "../components/ui";
+import { useI18n } from "../i18n/admin";
 import { useAdmin } from "../lib/auth";
 import { formatDateTime, seconds } from "../lib/dates";
 import { errorMessage } from "../lib/errors";
@@ -30,6 +31,7 @@ export function Reports() {
     const vehicles = useLive<VehicleDoc>(vehiclesQuery);
     const rentals = useLive<RentalDoc>(rentalsQuery);
     const users = useLive<UserDoc>(usersQuery);
+    const { t } = useI18n();
     const [view, setView] = useState<View>("open");
     const [busyId, setBusyId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -67,8 +69,8 @@ export function Reports() {
     return (
         <>
             <PageHeader
-                title="Signalements"
-                subtitle="Véhicules que les agents pensent devoir être rendus. Le statut de la location reste à régler à la main."
+                title={t.nav.reports}
+                subtitle={t.reports.subtitle}
             />
             {error ? (
                 <Notice tone="error" onClose={() => setError(null)}>
@@ -77,12 +79,12 @@ export function Reports() {
             ) : null}
 
             <Tabs
-                label="Afficher les signalements"
+                label={t.reports.tabsLabel}
                 value={view}
                 onChange={setView}
                 options={[
-                    { key: "open", label: "Ouverts", count: openCount },
-                    { key: "resolved", label: "Traités", count: reports.items.length - openCount },
+                    { key: "open", label: t.reports.open, count: openCount },
+                    { key: "resolved", label: t.reports.resolved, count: reports.items.length - openCount },
                 ]}
             />
 
@@ -90,13 +92,13 @@ export function Reports() {
                 <table>
                     <thead>
                         <tr>
-                            <th scope="col">Plaque</th>
-                            <th scope="col">Location</th>
-                            <th scope="col">Agent</th>
-                            <th scope="col">Date</th>
-                            <th scope="col">Note</th>
-                            <th scope="col">Position</th>
-                            <th scope="col" className="actions-col">Actions</th>
+                            <th scope="col">{t.common.plate}</th>
+                            <th scope="col">{t.reports.rental}</th>
+                            <th scope="col">{t.common.agent}</th>
+                            <th scope="col">{t.common.date}</th>
+                            <th scope="col">{t.reports.note}</th>
+                            <th scope="col">{t.reports.position}</th>
+                            <th scope="col" className="actions-col">{t.common.actions}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -117,18 +119,18 @@ export function Reports() {
                                         ) : (
                                             <>
                                                 <span className="plate">{r.plate ? plateForDisplay(r.plate) : "—"}</span>
-                                                <div className="small muted">Véhicule inconnu</div>
+                                                <div className="small muted">{t.reports.unknownVehicle}</div>
                                             </>
                                         )}
                                     </td>
                                     <td>
                                         {rental ? (
                                             <div className="stack-tight">
-                                                <Link to={`/locations?id=${rental.id}`}>{rental.clientName || "Voir"}</Link>
+                                                <Link to={`/locations?id=${rental.id}`}>{rental.clientName || t.reports.view}</Link>
                                                 <StatusBadge status={rental.status} />
                                             </div>
                                         ) : r.rentalId ? (
-                                            <span className="muted small">Location supprimée</span>
+                                            <span className="muted small">{t.reports.rentalDeleted}</span>
                                         ) : (
                                             <span className="muted">—</span>
                                         )}
@@ -141,8 +143,10 @@ export function Reports() {
                                         {formatDateTime(r.createdAt)}
                                         {r.resolved ? (
                                             <div className="small muted">
-                                                Traité le {formatDateTime(r.resolvedAt)}
-                                                {resolver ? ` par ${fullName(resolver) || resolver.email}` : ""}
+                                                {t.reports.handledOn(
+                                                    formatDateTime(r.resolvedAt),
+                                                    resolver ? fullName(resolver) || resolver.email : null
+                                                )}
                                             </div>
                                         ) : null}
                                     </td>
@@ -156,10 +160,10 @@ export function Reports() {
                                                 className="map-link"
                                             >
                                                 <IconMapPin size={14} />
-                                                Ouvrir la carte
+                                                {t.reports.openMap}
                                             </a>
                                         ) : (
-                                            <span className="muted">Non fournie</span>
+                                            <span className="muted">{t.reports.notProvided}</span>
                                         )}
                                         {r.location?.accuracy != null ? (
                                             <div className="small muted">± {Math.round(r.location.accuracy)} m</div>
@@ -172,7 +176,7 @@ export function Reports() {
                                             disabled={busyId === r.id}
                                             onClick={() => void toggle(r)}
                                         >
-                                            {r.resolved ? "Rouvrir" : "Marquer traité"}
+                                            {r.resolved ? t.reports.reopen : t.reports.markHandled}
                                         </button>
                                     </td>
                                 </tr>
@@ -186,8 +190,8 @@ export function Reports() {
                     empty={shown.length === 0}
                     emptyText={
                         view === "open"
-                            ? "Aucun signalement ouvert. Ceux que les agents envoient depuis l'application apparaissent ici."
-                            : "Aucun signalement traité pour l'instant."
+                            ? t.reports.emptyOpen
+                            : t.reports.emptyResolved
                     }
                 />
             </div>

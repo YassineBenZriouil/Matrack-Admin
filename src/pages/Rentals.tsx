@@ -1,12 +1,12 @@
 import { type FormEvent, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import { normalizePlate, plateForDisplay, RENTAL_STATUSES, type RentalStatus, STATUS_LABELS, STATUS_TONES } from "@shared/model";
+import { normalizePlate, plateForDisplay, RENTAL_STATUSES, type RentalStatus, STATUS_TONES } from "@shared/model";
 import { IconAlert, IconTrash } from "../components/icons";
 import { Field, Modal, Notice, PageHeader, SearchField, TableState, Tabs, useConfirm } from "../components/ui";
 import { formatDate, fromInputDate, isBeforeToday, toInputDate } from "../lib/dates";
 import { errorMessage } from "../lib/errors";
-import { quote } from "../lib/text";
+import { useI18n } from "../i18n/admin";
 import {
     deleteRental,
     type RentalDoc,
@@ -55,6 +55,7 @@ export function Rentals() {
     const [busyId, setBusyId] = useState<string | null>(null);
     const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
     const [confirmDialog, confirm] = useConfirm();
+    const { t } = useI18n();
 
     const vehicleById = useMemo(
         () => new Map(vehicles.items.map((v) => [v.id, v])),
@@ -125,20 +126,20 @@ export function Rentals() {
         const after = vehicleStatus(own.filter((x) => x.id !== r.id)).status;
         const change =
             v && before !== after
-                ? `Dans l'application, ce véhicule passera de ${quote(STATUS_LABELS[before] ?? before)} à ${quote(STATUS_LABELS[after] ?? after)}. `
+                ? t.rentals.willChange(t.status[before] ?? before, t.status[after] ?? after)
                 : "";
         const ok = await confirm({
-            title: "Supprimer la location",
-            body: `Supprimer la location de ${r.clientName || "ce client"}${v?.plate ? ` (${plateForDisplay(v.plate)})` : ""} ?`,
-            detail: `${change}Cette action est définitive.`,
-            action: "Supprimer",
+            title: t.rentals.deleteTitle,
+            body: t.rentals.deleteBody(r.clientName || t.rentals.thisClient, v?.plate ? plateForDisplay(v.plate) : null),
+            detail: `${change}${t.common.permanent}`,
+            action: t.common.delete,
             danger: true,
         });
         if (!ok) return;
         setMessage(null);
         try {
             await deleteRental(r.id);
-            setMessage({ tone: "ok", text: "Location supprimée." });
+            setMessage({ tone: "ok", text: t.rentals.deleted });
         } catch (err) {
             setMessage({ tone: "error", text: errorMessage(err) });
         }
@@ -149,17 +150,11 @@ export function Rentals() {
     return (
         <>
             <PageHeader
-                title="Locations"
-                subtitle={
-                    lateCount === 1
-                        ? `1 location a dépassé son échéance sans être marquée ${quote(STATUS_LABELS.Overdue)}.`
-                        : lateCount > 1
-                          ? `${lateCount} locations ont dépassé leur échéance sans être marquées ${quote(STATUS_LABELS.Overdue)}.`
-                          : "Le statut de chaque location se règle à la main."
-                }
+                title={t.nav.rentals}
+                subtitle={lateCount > 0 ? t.rentals.lateSubtitle(lateCount, t.status.Overdue) : t.rentals.subtitle}
                 actions={
                     <button type="button" className="button primary" onClick={() => setEditing("new")}>
-                        Nouvelle location
+                        {t.rentals.newRental}
                     </button>
                 }
             />
@@ -174,40 +169,40 @@ export function Rentals() {
                 <div className="toolbar">
                     <span className="toolbar-note">
                         {onlyId
-                            ? "Une seule location affichée."
-                            : `Locations du véhicule ${scopeVehicle?.plate ? plateForDisplay(scopeVehicle.plate) : "supprimé"}.`}
+                            ? t.rentals.onlyOne
+                            : t.rentals.ofVehicle(scopeVehicle?.plate ? plateForDisplay(scopeVehicle.plate) : null)}
                     </span>
                     <button type="button" className="button small" onClick={() => setParams({})}>
-                        Afficher toutes les locations
+                        {t.rentals.showAll}
                     </button>
                 </div>
             ) : (
                 <Tabs
-                    label="Filtrer les locations par statut"
+                    label={t.rentals.filterLabel}
                     value={filter}
                     onChange={setFilter}
                     options={[
-                        { key: "open", label: "En cours", count: counts.open },
-                        ...RENTAL_STATUSES.map((s) => ({ key: s, label: STATUS_LABELS[s], count: counts[s] })),
-                        { key: "all", label: "Toutes", count: counts.all },
+                        { key: "open", label: t.rentals.filterOpen, count: counts.open },
+                        ...RENTAL_STATUSES.map((s) => ({ key: s, label: t.status[s], count: counts[s] })),
+                        { key: "all", label: t.rentals.filterAll, count: counts.all },
                     ]}
                 />
             )}
 
             <div className="toolbar">
-                <SearchField value={search} onChange={setSearch} placeholder="Rechercher une plaque ou un client…" />
+                <SearchField value={search} onChange={setSearch} placeholder={t.rentals.search} />
             </div>
 
             <div className="table-wrap">
                 <table>
                     <thead>
                         <tr>
-                            <th scope="col">Plaque</th>
-                            <th scope="col">Client</th>
-                            <th scope="col">Début</th>
-                            <th scope="col">Échéance</th>
-                            <th scope="col">Statut</th>
-                            <th scope="col" className="actions-col">Actions</th>
+                            <th scope="col">{t.common.plate}</th>
+                            <th scope="col">{t.rentals.client}</th>
+                            <th scope="col">{t.rentals.start}</th>
+                            <th scope="col">{t.rentals.due}</th>
+                            <th scope="col">{t.common.status}</th>
+                            <th scope="col" className="actions-col">{t.common.actions}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -223,7 +218,7 @@ export function Rentals() {
                                                 {plateForDisplay(v.plate)}
                                             </Link>
                                         ) : (
-                                            <span className="muted">Véhicule supprimé</span>
+                                            <span className="muted">{t.common.deletedVehicle}</span>
                                         )}
                                         {v && (v.brand || v.model) ? (
                                             <div className="small muted">{[v.brand, v.model].filter(Boolean).join(" ")}</div>
@@ -232,18 +227,18 @@ export function Rentals() {
                                     <td>
                                         {r.clientName || "—"}
                                         {r.clientPhone ? <div className="small muted">{r.clientPhone}</div> : null}
-                                        {r.clientDocument ? <div className="small muted">Pièce : {r.clientDocument}</div> : null}
+                                        {r.clientDocument ? <div className="small muted">{t.rentals.idDoc(r.clientDocument)}</div> : null}
                                     </td>
                                     <td>{formatDate(r.startDate)}</td>
                                     <td>
                                         {formatDate(r.dueDate)}
                                         {late ? (
                                             <div className="late-hint">
-                                                <IconAlert size={12} /> Échéance dépassée
+                                                <IconAlert size={12} /> {t.rentals.pastDue}
                                             </div>
                                         ) : null}
                                         {r.status === "Returned" && r.returnedAt ? (
-                                            <div className="small muted">Rendu le {formatDate(r.returnedAt)}</div>
+                                            <div className="small muted">{t.rentals.returnedOn(formatDate(r.returnedAt))}</div>
                                         ) : null}
                                     </td>
                                     <td>
@@ -251,17 +246,17 @@ export function Rentals() {
                                             className={`status-select tone-${STATUS_TONES[r.status] ?? "neutral"}`}
                                             value={r.status}
                                             disabled={busy}
-                                            aria-label="Statut"
+                                            aria-label={t.common.status}
                                             onChange={(e) => void changeStatus(r, e.target.value as RentalStatus)}
                                         >
                                             {!RENTAL_STATUSES.includes(r.status) ? (
                                                 <option value={r.status ?? ""} disabled>
-                                                    {r.status ? `${r.status} (inconnu)` : "Sans statut"}
+                                                    {r.status ? t.common.unknownValue(r.status) : t.common.noStatus}
                                                 </option>
                                             ) : null}
                                             {RENTAL_STATUSES.map((s) => (
                                                 <option key={s} value={s}>
-                                                    {STATUS_LABELS[s]}
+                                                    {t.status[s]}
                                                 </option>
                                             ))}
                                         </select>
@@ -275,17 +270,17 @@ export function Rentals() {
                                                     disabled={busy}
                                                     onClick={() => void changeStatus(r, "Returned")}
                                                 >
-                                                    Marquer rendu
+                                                    {t.rentals.markReturned}
                                                 </button>
                                             ) : null}
                                             <button type="button" className="button small" onClick={() => setEditing(r)}>
-                                                Modifier
+                                                {t.common.edit}
                                             </button>
                                             <button
                                                 type="button"
                                                 className="button small icon"
-                                                aria-label={`Supprimer la location de ${r.clientName || "ce client"}`}
-                                                title="Supprimer la location"
+                                                aria-label={t.rentals.deleteAria(r.clientName || t.rentals.thisClient)}
+                                                title={t.rentals.deleteTitle}
                                                 onClick={() => void remove(r)}
                                             >
                                                 <IconTrash size={16} />
@@ -303,10 +298,10 @@ export function Rentals() {
                     empty={shown.length === 0}
                     emptyText={
                         search
-                            ? "Aucune location ne correspond à cette recherche."
+                            ? t.rentals.emptySearch
                             : scoped || effectiveFilter !== "all"
-                              ? "Aucune location dans cette vue."
-                              : `Aucune location pour l'instant. Créez la première avec ${quote("Nouvelle location")}.`
+                              ? t.rentals.emptyView
+                              : t.rentals.emptyNone
                     }
                 />
             </div>
@@ -356,10 +351,11 @@ function RentalForm({
     const [notes, setNotes] = useState(rental?.notes ?? "");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const { t, lang } = useI18n();
 
     const sortedVehicles = useMemo(
-        () => [...vehicles].sort((a, b) => vehicleKey(a).localeCompare(vehicleKey(b), "fr")),
-        [vehicles]
+        () => [...vehicles].sort((a, b) => vehicleKey(a).localeCompare(vehicleKey(b), lang)),
+        [vehicles, lang]
     );
     const byVehicle = useMemo(() => rentalsByVehicle(rentals), [rentals]);
 
@@ -373,26 +369,26 @@ function RentalForm({
         setError(null);
         const vehicle = vehicles.find((v) => v.id === vehicleId);
         if (!vehicle) {
-            setError("Choisissez un véhicule.");
+            setError(t.fail.chooseVehicle);
             return;
         }
         const plateKey = vehicleKey(vehicle);
         if (!plateKey) {
-            setError("Ce véhicule n'a pas de plaque valide. Corrigez-le d'abord.");
+            setError(t.fail.vehicleNoPlate);
             return;
         }
         const startDate = fromInputDate(start);
         const dueDate = fromInputDate(due);
         if (!startDate || !dueDate) {
-            setError("Indiquez la date de début et la date d'échéance.");
+            setError(t.fail.dates);
             return;
         }
         if (dueDate.seconds < startDate.seconds) {
-            setError("L'échéance ne peut pas précéder le début.");
+            setError(t.fail.dueBeforeStart);
             return;
         }
         // An open rental already on this car is shown above the buttons, and
-        // the save button then reads "Enregistrer quand même".
+        // the save button then reads "Save anyway".
         setBusy(true);
         try {
             await saveRental(rental, {
@@ -406,7 +402,7 @@ function RentalForm({
                 status,
                 notes,
             });
-            onSaved(rental ? "Location mise à jour." : `Location créée pour ${plateForDisplay(vehicle.plate)}.`);
+            onSaved(rental ? t.rentals.updated : t.rentals.created(plateForDisplay(vehicle.plate)));
         } catch (err) {
             setError(errorMessage(err));
             setBusy(false);
@@ -414,19 +410,19 @@ function RentalForm({
     };
 
     return (
-        <Modal title={rental ? "Modifier la location" : "Nouvelle location"} onClose={onClose}>
+        <Modal title={rental ? t.rentals.editTitle : t.rentals.newRental} onClose={onClose}>
             <form onSubmit={submit} className="stack">
                 {error ? <Notice tone="error">{error}</Notice> : null}
-                <Field label="Véhicule">
+                <Field label={t.rentals.vehicle}>
                     <select value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} required>
-                        <option value="">Choisir un véhicule…</option>
+                        <option value="">{t.rentals.chooseVehicle}</option>
                         {sortedVehicles.map((v) => {
-                            // The status the app shows for the car: Libre and Rendu are free.
+                            // The status the app shows for the car: Available and Returned are free.
                             const { status } = vehicleStatus(byVehicle.get(v.id));
                             return (
                                 <option key={v.id} value={v.id}>
                                     {[v.plate ? plateForDisplay(v.plate) : "", v.brand, v.model].filter(Boolean).join(" · ")}
-                                    {` (${STATUS_LABELS[status] ?? status})`}
+                                    {` (${t.status[status] ?? status})`}
                                 </option>
                             );
                         })}
@@ -434,46 +430,47 @@ function RentalForm({
                 </Field>
                 {conflicts.length > 0 ? (
                     <Notice tone="warn">
-                        Ce véhicule a déjà {conflicts.length === 1 ? "une location non rendue" : `${conflicts.length} locations non rendues`}{" "}
-                        ({conflicts.map((c) => c.clientName || "client sans nom").join(", ")}). Il ne devrait y en avoir
-                        qu'une : marquez-la rendue d'abord, ou enregistrez quand même.
+                        {t.rentals.conflict(
+                            conflicts.length,
+                            conflicts.map((c) => c.clientName || t.rentals.unnamedClient).join(", ")
+                        )}
                     </Notice>
                 ) : null}
-                <Field label="Client">
+                <Field label={t.rentals.client}>
                     <input value={clientName} onChange={(e) => setClientName(e.target.value)} required />
                 </Field>
                 <div className="grid-2">
-                    <Field label="Téléphone">
+                    <Field label={t.rentals.phone}>
                         <input type="tel" value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} />
                     </Field>
-                    <Field label="N° de pièce d'identité">
+                    <Field label={t.rentals.idNumber}>
                         <input value={clientDocument} onChange={(e) => setClientDocument(e.target.value)} />
                     </Field>
-                    <Field label="Début">
+                    <Field label={t.rentals.start}>
                         <input type="date" value={start} onChange={(e) => setStart(e.target.value)} required />
                     </Field>
-                    <Field label="Échéance">
+                    <Field label={t.rentals.due}>
                         <input type="date" value={due} onChange={(e) => setDue(e.target.value)} required />
                     </Field>
                 </div>
-                <Field label="Statut" hint="Réglé à la main : il n'est jamais calculé automatiquement.">
+                <Field label={t.common.status} hint={t.rentals.statusHint}>
                     <select value={status} onChange={(e) => setStatus(e.target.value as RentalStatus)}>
                         {RENTAL_STATUSES.map((s) => (
                             <option key={s} value={s}>
-                                {STATUS_LABELS[s]}
+                                {t.status[s]}
                             </option>
                         ))}
                     </select>
                 </Field>
-                <Field label="Notes">
+                <Field label={t.common.notes}>
                     <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
                 </Field>
                 <div className="form-actions">
                     <button type="button" className="button" onClick={onClose}>
-                        Annuler
+                        {t.common.cancel}
                     </button>
                     <button type="submit" className="button primary" disabled={busy}>
-                        {busy ? "Enregistrement…" : conflicts.length > 0 ? "Enregistrer quand même" : "Enregistrer"}
+                        {busy ? t.common.saving : conflicts.length > 0 ? t.common.saveAnyway : t.common.save}
                     </button>
                 </div>
             </form>

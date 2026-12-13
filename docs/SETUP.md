@@ -30,9 +30,9 @@ npm run dev             # http://localhost:5174
 
 Demo mode needs no Firebase: `VITE_DEMO=1 npm run dev`, or `?demo=1` in the URL on the dev server (`?demo=0` turns it off). It signs in a made-up admin with in-memory data; writes change only that data and no e-mails are sent.
 
-**Statuses are set by hand.** The admin picks Actif, Échéance, Retard or Rendu for each rental. Nothing is computed from dates; the panel only highlights rentals whose due date has passed. Cars show the same status as in the app: **Rendu** when the last rental was returned, **Libre** when the car was never rented.
+**Statuses are set by hand.** The admin picks Active, Due, Overdue or Returned for each rental (Actif, Échéance, Retard, Rendu in French; the panel is in English by default, with an EN | FR switch). Nothing is computed from dates; the panel only highlights rentals whose due date has passed. Cars show the same status as in the app: **Returned** (Rendu) when the last rental was returned, **Available** (Libre) when the car was never rented.
 
-**Existing vehicles:** the app finds a vehicle by its `plateKey` and, when OCR misses the letters, by its `plateDigits`. Vehicle documents created before these fields existed don't have them. Use the Véhicules page's maintenance button once to fill them in; it also updates the `plateKey` copied onto each rental.
+**Existing vehicles:** the app finds a vehicle by its `plateKey` and, when OCR misses the letters, by its `plateDigits`. Vehicle documents created before these fields existed don't have them. Use the Vehicles page's maintenance button once to fill them in; it also updates the `plateKey` copied onto each rental.
 
 ## 3. Deploy on Vercel
 

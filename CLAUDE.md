@@ -19,7 +19,7 @@ The product is called **Mattrak**, while the repos and Vercel URLs are called **
 - **Work on `main`; never create branches.** Commit messages describe the change only, with no AI attribution. Never put the owner's email anywhere.
 - **Everything stays free:** no Cloud Functions, no Storage.
 - **Rental statuses are set by hand and never computed from dates.** `looksLate` (`src/pages/Rentals.tsx`) and `needsAttention` (`src/pages/Overview.tsx`) only highlight. Car statuses use `currentRental` + `displayStatus` from `shared/model.ts`, exactly like the app.
-- **All UI text is in French.** Status keys stay English in the database.
+- **English by default, French available (`src/i18n`); every string goes through `t()`.** No string is written in a component. Status keys stay English in the database; their labels live in the tables (French: the labels from `shared/model.ts`, unchanged). Route paths (`/admin/connexion`, `/admin/locations`, …) and landing anchors (`#fonctionnement`, …) stay as they are in both languages.
 - **`shared/` is a byte-identical copy** of Matrack-Mobile's `shared/` (the canonical one). Never edit it here: change it in Matrack-Mobile, then from that repo run `rsync -a --delete shared/ ../Matrack-Admin/shared/`. It is imported as `@shared/...`.
 - **Firestore rules and indexes live in Matrack-Mobile** (`firestore.rules`, `firestore.indexes.json`, `rules-tests/`) and are deployed from there. Every read and write here must pass them; when a panel write changes shape, update the rules and their tests there in the same step.
 
@@ -48,7 +48,16 @@ VITE_DEMO=1 npm run dev   # demo mode (or ?demo=1 in the URL, dev server only)
   - If the profile write fails, the Auth user is deleted again. If that delete fails too, it throws `ProfileWriteError` for a retry through `writeAgentProfile`.
   - Password resets go through `sendPasswordResetEmail`.
 - **`src/lib/demo.ts`:** turned on by `VITE_DEMO=1`, or by `?demo=1` in the dev server only (kept in sessionStorage; `?demo=0` turns it off). Writes change in-memory data and no e-mails are sent.
-- **Other `src/lib` files:** `dates.ts` (date-input conversion at local midnight) and `errors.ts` (Firebase codes to French).
+- **Other `src/lib` files:** `dates.ts` (date-input conversion at local midnight, and dates formatted in `en-GB` or `fr-FR` to match the language) and `errors.ts` (Firebase codes to messages in the UI language).
+
+## Languages (`src/i18n`)
+
+- **`core.ts`** is the store, shared by both apps, built like `src/theme/theme.ts` (`useSyncExternalStore`). It keeps `localStorage.language` as `en` | `fr`. Nothing saved means English; the browser locale is never read. It sets `<html lang>` on load and on every change, and the choice is shared between the landing page and the dashboard.
+  - It exports `useLang()`, plus `getLang()` / `setLang()` for code outside React. `localeOf()` gives the Intl locale (`en-GB` or `fr-FR`). `formatNumber`, `countIn` (plural rules: English "0 vehicles", French "0 véhicule") and `quoteIn` (“…” or « … ») take the language as an argument.
+- **`admin.ts` and `landing.ts`** are the string tables, one per app, so each chunk carries only its own text. Each holds an `en` object and an `fr` object typed as `typeof en`, so a key missing from either fails typecheck. Text with values in it is a function (`t.rentals.created(plate)`). Lists are keyed objects, not arrays; their order, icons, plates and links stay in `src/landing/content.ts`, `src/landing/media.ts` and `src/components/Layout.tsx`.
+  - Each exports `useI18n()`, which returns `{ t, lang, setLang }` and re-renders on a change, and `tr()`, the current table for non-React code (the `fail()` checks in `data.ts`, `errors.ts`).
+- **The switch:** an `EN | FR` segmented control in the landing header (`src/landing/components/LanguageSwitch.tsx`), and in the admin login's top bar, the sidebar footer (its own row under the theme switch) and the More sheet (`src/components/LanguageSwitch.tsx`).
+- **Writing text:** add the key to `en` and `fr` together. Keep French typography in `fr`: `\u00a0` before a colon on the landing page, `\u202f` before `?` and `!`. `index.html` holds the English title and meta tags (for crawlers); each app sets `document.title` in the current language. Password-reset e-mails go out in the admin's language (`auth.languageCode`).
 
 
 ## UI
@@ -78,7 +87,7 @@ These are the only React Bits components, and they're the documented exceptions 
 - The animated parts are lazy-loaded chunks that are never requested under reduced motion.
 
 - **Radar** (`RadarBackground`, behind the login): a monochrome sweep in `--c-text-4`, with no glow or grain and no pointer interaction. It pauses while the tab is hidden and is `aria-hidden`. A static SVG of the rings is the fallback under reduced motion, without WebGL2, while the chunk loads, or if it fails.
-- **CountUp** (`CountUpNumber`, the Overview counts): "roll" mode in `currentColor`. It shows a dash while loading. The plain `fr-FR` number is the fallback under reduced motion, while the chunk loads, or if it fails. It uses the `motion` package.
+- **CountUp** (`CountUpNumber`, the Overview counts): "roll" mode in `currentColor`. It shows a dash while loading. The plain number, in `en-GB` or `fr-FR` to match the language, is the fallback under reduced motion, while the chunk loads, or if it fails. It uses the `motion` package.
 - **Licence:** MIT + Commons Clause, © David Haz. Keep the header in each vendored file, and never redistribute the components on their own.
 
 

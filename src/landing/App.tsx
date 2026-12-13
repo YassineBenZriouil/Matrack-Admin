@@ -1,68 +1,59 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useI18n } from '../i18n/landing';
 import BrandMark from './components/BrandMark';
-import Icon from './components/Icon';
+import Icon, { type IconName } from './components/Icon';
 import Plate from './components/Plate';
 import { DesktopShot, PhoneShot } from './components/Shot';
+import LanguageSwitch from './components/LanguageSwitch';
 import StatusPill from './components/StatusPill';
 import ThemeSwitch from './components/ThemeSwitch';
 import { ThemeContext, useThemeState } from './theme';
 import { ADMIN_SHOT, ANY_READY, PHONE_SHOTS } from './media';
 import {
-  ACCESS_LEDE,
   ACCESS_STEPS,
-  ADMIN_CTA,
-  ADMIN_LEDE,
-  ADMIN_ONLY_NOTE,
   ADMIN_PAGES,
   ADMIN_URL,
   APP_VERSION,
   AUTHOR_URL,
   FACTS,
-  FACTS_NOTE,
-  HERO_LABEL,
-  HERO_LEDE,
-  HERO_META,
   HERO_SAMPLE,
-  READING_LEDE,
   READING_POINTS,
   SAME_DIGITS,
-  SAME_KEY,
-  SAMPLE_DATA_NOTE,
-  SAMPLE_NOTE,
-  SCREENS_LEDE,
-  SECURITY_LEDE,
+  SAME_KEY_PLATES,
   SECURITY_POINTS,
   STATUS_GROUPS,
-  STATUS_LEDE,
   STEPS,
-  TAGLINE,
-  type Item,
 } from './content';
 
+// Section anchors stay as they are in every language; only the labels change.
 const NAV = [
-  { href: '#fonctionnement', label: 'Fonctionnement' },
-  { href: '#statuts', label: 'Statuts' },
-  { href: '#lecture', label: 'Lecture' },
-  { href: '#administration', label: 'Administration' },
-  { href: '#acces', label: 'Accès' },
-];
+  { href: '#fonctionnement', label: 'how' },
+  { href: '#statuts', label: 'statuses' },
+  { href: '#lecture', label: 'reading' },
+  { href: '#administration', label: 'admin' },
+  { href: '#acces', label: 'access' },
+] as const;
 
 function Header() {
+  const { t } = useI18n();
   return (
     <header className="site-header">
       <div className="wrap header-inner">
-        <a className="brand" href="#top" aria-label="Mattrak, retour en haut de la page">
+        <a className="brand" href="#top" aria-label={t.header.brandHome}>
           <BrandMark size={24} />
           <span>Mattrak</span>
         </a>
-        <nav className="site-nav" aria-label="Sections">
+        <nav className="site-nav" aria-label={t.header.sections}>
           {NAV.map((n) => (
             <a key={n.href} href={n.href}>
-              {n.label}
+              {t.header.nav[n.label]}
             </a>
           ))}
         </nav>
-        <ThemeSwitch />
+        <div className="header-controls">
+          <LanguageSwitch />
+          <ThemeSwitch />
+        </div>
       </div>
     </header>
   );
@@ -71,9 +62,10 @@ function Header() {
 // The page's one action: the admin panel. Agents get the app from the company, so there is no
 // download anywhere.
 function AdminButton() {
+  const { t } = useI18n();
   return (
     <a className="btn btn-primary" href={ADMIN_URL}>
-      {ADMIN_CTA}
+      {t.adminCta}
       <Icon name="arrowUpRight" size={16} />
     </a>
   );
@@ -91,9 +83,10 @@ function SectionHead({ id, label, title, children }: { id: string; label: string
 
 // What the agent sees after a scan, drawn with the page's own plate and pills (sample data).
 function ResultCard() {
+  const { t } = useI18n();
   return (
     <figure className="card result">
-      <p className="label">Résultat du scan</p>
+      <p className="label">{t.hero.sampleTitle}</p>
       <div className="result-head">
         <Plate plate={HERO_SAMPLE.plate} size="lg" />
         <div className="pills">
@@ -103,45 +96,49 @@ function ResultCard() {
         </div>
       </div>
       <dl className="rows">
-        {HERO_SAMPLE.rows.map((r) => (
-          <div key={r.term}>
-            <dt>{r.term}</dt>
-            <dd>{r.value}</dd>
+        {HERO_SAMPLE.rows.map((key) => (
+          <div key={key}>
+            <dt>{t.hero.sampleRows[key].term}</dt>
+            <dd>{t.hero.sampleRows[key].value}</dd>
           </div>
         ))}
       </dl>
       <p className="result-note">
         <Icon name="flag" size={16} />
-        <span>{HERO_SAMPLE.note}</span>
+        <span>{t.hero.sampleReport}</span>
       </p>
-      <figcaption>{SAMPLE_NOTE}</figcaption>
+      <figcaption>{t.hero.sampleNote}</figcaption>
     </figure>
   );
 }
 
 function Hero() {
+  const { t } = useI18n();
+  const tagline = [t.hero.tagline.first, t.hero.tagline.last];
   return (
     <section className="hero" id="top" aria-labelledby="hero-title">
       <div className="wrap hero-inner">
         <div className="hero-copy">
           <BrandMark size={64} className="hero-mark" />
-          <p className="label">{HERO_LABEL}</p>
+          <p className="label">{t.hero.label}</p>
           <h1 id="hero-title">
-            {TAGLINE.map((line, i) => (
-              <span key={line} className={i === TAGLINE.length - 1 ? 'h1-line h1-tail' : 'h1-line'}>
+            {tagline.map((line, i) => (
+              <span key={line} className={i === tagline.length - 1 ? 'h1-line h1-tail' : 'h1-line'}>
                 {line}{' '}
               </span>
             ))}
           </h1>
-          <p className="lede">{HERO_LEDE}</p>
+          <p className="lede">{t.hero.lede}</p>
           <div className="actions">
             <AdminButton />
             <a className="btn btn-ghost" href="#fonctionnement">
               <Icon name="arrowDown" size={16} />
-              Voir comment ça marche
+              {t.hero.how}
             </a>
           </div>
-          <p className="meta">{HERO_META.join(' · ')}</p>
+          <p className="meta">
+            {[t.hero.meta.platforms, t.hero.meta.provided, t.hero.meta.version(APP_VERSION)].join(' · ')}
+          </p>
         </div>
         <ResultCard />
       </div>
@@ -150,16 +147,16 @@ function Hero() {
 }
 
 function HowItWorks() {
+  const { t } = useI18n();
   return (
     <section className="block" id="fonctionnement" aria-labelledby="how-title">
       <div className="wrap">
-        <SectionHead id="how-title" label="Fonctionnement" title="Sur le terrain, le téléphone suffit.">
-          Un agent croise une voiture de la flotte. Il scanne la plaque, lit le statut et, si la voiture devrait être
-          rendue, la signale.
+        <SectionHead id="how-title" label={t.how.label} title={t.how.title}>
+          {t.how.lede}
         </SectionHead>
         <ol className="steps">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="card step">
+            <li key={s.key} className="card step">
               <div className="step-top">
                 <span className="card-icon">
                   <Icon name={s.icon} />
@@ -168,8 +165,8 @@ function HowItWorks() {
                   {i + 1}
                 </span>
               </div>
-              <h3>{s.title}</h3>
-              <p>{s.body}</p>
+              <h3>{t.how.steps[s.key].title}</h3>
+              <p>{t.how.steps[s.key].body}</p>
             </li>
           ))}
         </ol>
@@ -179,41 +176,43 @@ function HowItWorks() {
 }
 
 function Screens() {
+  const { t } = useI18n();
   return (
     <section className="block" id="ecrans" aria-labelledby="screens-title">
       <div className="wrap">
-        <SectionHead id="screens-title" label="L’application" title="Les écrans de l’agent.">
-          {SCREENS_LEDE}
+        <SectionHead id="screens-title" label={t.screens.label} title={t.screens.title}>
+          {t.screens.lede}
         </SectionHead>
         <div className="phones">
           {PHONE_SHOTS.map((s) => (
             <PhoneShot key={s.id} shot={s} />
           ))}
         </div>
-        {ANY_READY ? <p className="sample-note">{SAMPLE_DATA_NOTE}</p> : null}
+        {ANY_READY ? <p className="sample-note">{t.screens.sampleData}</p> : null}
       </div>
     </section>
   );
 }
 
 function Statuses() {
+  const { t } = useI18n();
   return (
     <section className="block" id="statuts" aria-labelledby="statuses-title">
       <div className="wrap split">
-        <SectionHead id="statuses-title" label="Statuts" title="Un mot, fixé à la main.">
-          {STATUS_LEDE}
+        <SectionHead id="statuses-title" label={t.statuses.label} title={t.statuses.title}>
+          {t.statuses.lede}
         </SectionHead>
         <div className="card statuses">
           {STATUS_GROUPS.map((g) => (
-            <div key={g.title} className="status-group">
-              <h3 className="caption-title">{g.title}</h3>
+            <div key={g.key} className="status-group">
+              <h3 className="caption-title">{t.statuses.groups[g.key]}</h3>
               <dl>
-                {g.items.map((it) => (
-                  <div key={it.status} className="status-row">
+                {g.items.map((status) => (
+                  <div key={status} className="status-row">
                     <dt>
-                      <StatusPill status={it.status} />
+                      <StatusPill status={status} />
                     </dt>
-                    <dd>{it.body}</dd>
+                    <dd>{t.statuses.bodies[status]}</dd>
                   </div>
                 ))}
               </dl>
@@ -225,11 +224,11 @@ function Statuses() {
   );
 }
 
-function Points({ items }: { items: Item[] }) {
+function Points({ items }: { items: { key: string; icon: IconName; title: string; body: string }[] }) {
   return (
     <ul className="points">
       {items.map((p) => (
-        <li key={p.title}>
+        <li key={p.key}>
           <span className="card-icon">
             <Icon name={p.icon} />
           </span>
@@ -242,18 +241,19 @@ function Points({ items }: { items: Item[] }) {
 }
 
 function Reading() {
+  const { t } = useI18n();
   return (
     <section className="block" id="lecture" aria-labelledby="reading-title">
       <div className="wrap">
-        <SectionHead id="reading-title" label="Lecture des plaques" title="Lue sur le téléphone, puis effacée.">
-          {READING_LEDE}
+        <SectionHead id="reading-title" label={t.reading.label} title={t.reading.title}>
+          {t.reading.lede}
         </SectionHead>
         <div className="split demos">
           <div className="card demo">
-            <h3>Une plaque, une clé</h3>
+            <h3>{t.reading.sameKeyTitle}</h3>
             <div className="key-demo">
-              <ul className="plates" aria-label="Trois saisies de la même plaque">
-                {SAME_KEY.plates.map((p) => (
+              <ul className="plates" aria-label={t.reading.sameKeyAria}>
+                {SAME_KEY_PLATES.map((p) => (
                   <li key={p}>
                     <Plate plate={p} />
                   </li>
@@ -261,49 +261,50 @@ function Reading() {
               </ul>
               <p className="key-result">
                 <Icon name="arrowRight" size={16} />
-                <span>{SAME_KEY.vehicle}</span>
+                <span>{t.reading.sameKeyVehicle}</span>
               </p>
             </div>
-            <p className="demo-body">{SAME_KEY.body}</p>
+            <p className="demo-body">{t.reading.sameKeyBody}</p>
           </div>
           <div className="card demo">
-            <h3>Recherche par chiffres</h3>
+            <h3>{t.reading.digitsTitle}</h3>
             <p className="reading-field">
-              <span className="caption-title">Lecture</span>
+              <span className="caption-title">{t.reading.readingLabel}</span>
               <code dir="ltr">{SAME_DIGITS.reading}</code>
             </p>
-            <p className="matches-title">{SAME_DIGITS.title}</p>
+            <p className="matches-title">{t.reading.matchesTitle}</p>
             <ul className="matches">
               {SAME_DIGITS.matches.map((m) => (
                 <li key={m.plate}>
                   <Plate plate={m.plate} size="sm" />
-                  <span className="match-vehicle">{m.vehicle}</span>
+                  <span className="match-vehicle">{t.reading.matchVehicles[m.vehicle]}</span>
                 </li>
               ))}
             </ul>
-            <p className="demo-body">{SAME_DIGITS.body}</p>
+            <p className="demo-body">{t.reading.digitsBody}</p>
           </div>
         </div>
-        <Points items={READING_POINTS} />
+        <Points items={READING_POINTS.map((p) => ({ ...p, ...t.reading.points[p.key] }))} />
       </div>
     </section>
   );
 }
 
 function Admin() {
+  const { t } = useI18n();
   return (
     <section className="block" id="administration" aria-labelledby="admin-title">
       <div className="wrap">
-        <SectionHead id="admin-title" label="Administration" title="Tout se règle depuis le navigateur.">
-          {ADMIN_LEDE}
+        <SectionHead id="admin-title" label={t.admin.label} title={t.admin.title}>
+          {t.admin.lede}
         </SectionHead>
         <div className="admin-shot">
           <DesktopShot shot={ADMIN_SHOT} />
         </div>
-        <Points items={ADMIN_PAGES} />
+        <Points items={ADMIN_PAGES.map((p) => ({ ...p, ...t.admin.pages[p.key] }))} />
         <div className="cta-row">
           <AdminButton />
-          <p className="meta">{ADMIN_ONLY_NOTE}</p>
+          <p className="meta">{t.adminOnly}</p>
         </div>
       </div>
     </section>
@@ -311,30 +312,35 @@ function Admin() {
 }
 
 function Security() {
+  const { t } = useI18n();
   return (
     <section className="block" id="securite" aria-labelledby="security-title">
       <div className="wrap split">
         <div>
-          <SectionHead id="security-title" label="Sécurité et données" title="Rien que du texte, des règles strictes.">
-            {SECURITY_LEDE}
+          <SectionHead id="security-title" label={t.security.label} title={t.security.title}>
+            {t.security.lede}
           </SectionHead>
           <div className="card facts">
             <dl>
-              {FACTS.map((f) => (
-                <div key={f.term}>
-                  <dt>{f.term}</dt>
-                  <dd>{f.value}</dd>
+              {FACTS.map((key) => (
+                <div key={key}>
+                  <dt>{t.security.facts[key].term}</dt>
+                  <dd>{t.security.facts[key].value}</dd>
                 </div>
               ))}
+              <div>
+                <dt>{t.security.versionTerm}</dt>
+                <dd>{APP_VERSION}</dd>
+              </div>
             </dl>
-            <p className="facts-note">{FACTS_NOTE}</p>
+            <p className="facts-note">{t.security.factsNote}</p>
           </div>
         </div>
         <ul className="card privacy">
-          {SECURITY_POINTS.map((p) => (
-            <li key={p.title}>
-              <h3>{p.title}</h3>
-              <p>{p.body}</p>
+          {SECURITY_POINTS.map((key) => (
+            <li key={key}>
+              <h3>{t.security.points[key].title}</h3>
+              <p>{t.security.points[key].body}</p>
             </li>
           ))}
         </ul>
@@ -344,53 +350,58 @@ function Security() {
 }
 
 function Access() {
+  const { t } = useI18n();
   return (
     <section className="block" id="acces" aria-labelledby="access-title">
       <div className="wrap">
-        <SectionHead id="access-title" label="Accès" title="Fournie par l’entreprise à ses agents.">
-          {ACCESS_LEDE}
+        <SectionHead id="access-title" label={t.access.label} title={t.access.title}>
+          {t.access.lede}
         </SectionHead>
         <div className="split access-grid">
           <div>
-            <h3 className="caption-title">Pour les agents</h3>
+            <h3 className="caption-title">{t.access.forAgents}</h3>
             <ol className="access-list">
-              {ACCESS_STEPS.map((s, i) => (
-                <li key={s.title}>
+              {ACCESS_STEPS.map((key, i) => (
+                <li key={key}>
                   <span className="num" aria-hidden="true">
                     {i + 1}
                   </span>
                   <div>
-                    <strong>{s.title}</strong>
-                    <p>{s.body}</p>
+                    <strong>{t.access.steps[key].title}</strong>
+                    <p>{t.access.steps[key].body}</p>
                   </div>
                 </li>
               ))}
             </ol>
           </div>
           <div>
-            <h3 className="caption-title">Pour l’administrateur</h3>
+            <h3 className="caption-title">{t.access.forAdmin}</h3>
             <div className="card admin-card">
-              <p>Les agents, les véhicules, les locations et les signalements se gèrent depuis le navigateur.</p>
+              <p>{t.access.adminCard}</p>
               <AdminButton />
-              <p className="meta">{ADMIN_ONLY_NOTE}</p>
+              <p className="meta">{t.adminOnly}</p>
             </div>
           </div>
         </div>
+        <p className="access-contact">
+          {t.access.contactQuestion} <a href={AUTHOR_URL}>{t.access.contactLink}</a>.
+        </p>
       </div>
     </section>
   );
 }
 
 function Footer() {
+  const { t } = useI18n();
   return (
     <footer className="site-footer">
       <div className="wrap footer-inner">
         <p className="footer-brand">
           <BrandMark size={20} />
-          <span>Mattrak {APP_VERSION} · Contrôle des plaques pour la location de voitures</span>
+          <span>{t.footer.tagline(APP_VERSION)}</span>
         </p>
         <p>
-          Conçu par <a href={AUTHOR_URL}>Yassine Ben Zriouil</a>
+          {t.footer.designedBy} <a href={AUTHOR_URL}>Yassine Ben Zriouil</a>
         </p>
       </div>
     </footer>
@@ -399,10 +410,15 @@ function Footer() {
 
 export default function App() {
   const theme = useThemeState();
+  const { t } = useI18n();
+  // index.html carries the English title for crawlers; the tab follows the chosen language.
+  useEffect(() => {
+    document.title = t.meta.title;
+  }, [t]);
   return (
     <ThemeContext value={theme}>
       <a className="skip" href="#main">
-        Aller au contenu
+        {t.skip}
       </a>
       <Header />
       <main id="main" tabIndex={-1}>

@@ -53,6 +53,8 @@ import {
     type UserProfile,
     type Vehicle,
 } from "@shared/model";
+import { tr } from "../i18n/admin";
+import { getLang } from "../i18n/core";
 import { DEMO, demoId, demoNow, demoState, type DemoState, demoSubscribe, demoWrite } from "./demo";
 import { errorMessage } from "./errors";
 import { auth, db, getSecondaryAuth } from "./firebase";
@@ -247,10 +249,7 @@ export class ProfileWriteError extends Error {
         public readonly agent: Omit<NewAgent, "password">,
         cause: unknown
     ) {
-        super(
-            `Le compte de connexion a été créé (uid ${uid}) mais pas sa fiche : ${errorMessage(cause)}`,
-            { cause }
-        );
+        super(tr().fail.profileOrphan(uid, errorMessage(cause)), { cause });
     }
 }
 
@@ -260,7 +259,7 @@ export class ProfileWriteError extends Error {
  * written with the admin's own session.
  */
 export async function createAgent(agent: NewAgent): Promise<string> {
-    if (!agent.email.trim()) fail("Saisissez une adresse e-mail.");
+    if (!agent.email.trim()) fail(tr().fail.enterEmail);
     if (DEMO) {
         const id = demoId("agent");
         await demoWrite(`Agent ${agent.email} créé`, (d) => {
@@ -285,10 +284,7 @@ export async function createAgent(agent: NewAgent): Promise<string> {
             } catch {
                 throw new ProfileWriteError(uid, agent, err);
             }
-            throw new Error(
-                `La fiche de l'agent n'a pas pu être enregistrée (${errorMessage(err)}). Aucun compte n'a été créé.`,
-                { cause: err }
-            );
+            throw new Error(tr().fail.profileFailed(errorMessage(err)), { cause: err });
         }
         return uid;
     } finally {
@@ -328,7 +324,7 @@ export async function setUserActive(uid: string, active: boolean): Promise<void>
  * in), now stored explicitly. Decided from the stored document.
  */
 export async function setUserRole(uid: string, role: Role): Promise<void> {
-    if (role !== "admin" && role !== "agent") fail("Rôle inconnu.");
+    if (role !== "admin" && role !== "agent") fail(tr().fail.unknownRole);
     if (DEMO) {
         return demoWrite(`Rôle de ${uid} : ${role}`, (d) => {
             d.users = d.users.map((u) =>
@@ -339,7 +335,7 @@ export async function setUserRole(uid: string, role: Role): Promise<void> {
     const ref = doc(db, "users", uid);
     await runTransaction(db, async (tx) => {
         const snap = await tx.get(ref);
-        if (!snap.exists()) fail("Ce compte n'existe plus.");
+        if (!snap.exists()) fail(tr().fail.accountGone);
         const stored = snap.data() as Partial<UserDoc>;
         tx.update(ref, typeof stored.active === "boolean" ? { role } : { role, active: false });
     });
@@ -347,11 +343,13 @@ export async function setUserRole(uid: string, role: Role): Promise<void> {
 
 export async function sendReset(email: string): Promise<void> {
     const to = email.trim();
-    if (!to) fail("Cet agent n'a pas d'adresse e-mail.");
+    if (!to) fail(tr().fail.agentNoEmail);
     if (DEMO) {
         console.info(`[demo] Pas d'e-mail envoyé (réinitialisation pour ${to}).`);
         return;
     }
+    // The reset e-mail goes out in the admin's current UI language.
+    auth.languageCode = getLang();
     await sendPasswordResetEmail(auth, to);
 }
 
@@ -382,12 +380,12 @@ export async function saveVehicle(
     _rentals: RentalDoc[]
 ): Promise<void> {
     const plate = plateFields(input.plate);
-    if (!plate.plateKey) fail("Plaque invalide : saisissez au moins une lettre ou un chiffre.");
+    if (!plate.plateKey) fail(tr().fail.plateInvalid);
     if (plate.plate.length > MAX_PLATE_LENGTH) {
-        fail(`Plaque trop longue (${MAX_PLATE_LENGTH} caractères maximum).`);
+        fail(tr().fail.plateTooLong(MAX_PLATE_LENGTH));
     }
     if (input.year !== null && (!Number.isInteger(input.year) || input.year < 1950 || input.year > 2100)) {
-        fail("Année invalide.");
+        fail(tr().fail.yearInvalid);
     }
     const notes = input.notes.trim();
     const fields = {
@@ -415,7 +413,7 @@ export async function saveVehicle(
         getDoc(ref),
         getDocs(query(collection(db, "rentals"), where("vehicleId", "==", id))),
     ]);
-    if (!current.exists()) fail("Ce véhicule n'existe plus (il a peut-être été supprimé).");
+    if (!current.exists()) fail(tr().fail.vehicleGone);
     const oldKey = vehicleKey(current.data() as VehicleDoc);
 
     const writes: Write[] = [
@@ -580,17 +578,17 @@ export type RentalInput = {
 };
 
 function checkStatus(status: RentalStatus): void {
-    if (!RENTAL_STATUSES.includes(status)) fail(`Statut inconnu : ${String(status)}.`);
+    if (!RENTAL_STATUSES.includes(status)) fail(tr().fail.unknownStatus(String(status)));
 }
 
 /** Throws a French message when the input can't make a valid rental. */
 function checkRental(input: RentalInput): void {
-    if (!input.vehicleId) fail("Choisissez un véhicule.");
-    if (!input.plateKey) fail("Ce véhicule n'a pas de plaque valide. Corrigez-le d'abord.");
-    if (!input.clientName.trim()) fail("Indiquez le nom du client.");
-    if (!input.startDate || !input.dueDate) fail("Indiquez la date de début et la date d'échéance.");
+    if (!input.vehicleId) fail(tr().fail.chooseVehicle);
+    if (!input.plateKey) fail(tr().fail.vehicleNoPlate);
+    if (!input.clientName.trim()) fail(tr().fail.clientName);
+    if (!input.startDate || !input.dueDate) fail(tr().fail.dates);
     if (input.dueDate.toMillis() < input.startDate.toMillis()) {
-        fail("L'échéance ne peut pas précéder le début.");
+        fail(tr().fail.dueBeforeStart);
     }
     checkStatus(input.status);
 }
@@ -636,7 +634,7 @@ export async function saveRental(
     const ref = doc(db, "rentals", existing.id);
     await runTransaction(db, async (tx) => {
         const snap = await tx.get(ref);
-        if (!snap.exists()) fail("Cette location n'existe plus (elle a peut-être été supprimée).");
+        if (!snap.exists()) fail(tr().fail.rentalGone);
         tx.update(ref, {
             ...base,
             ...returnedAtUpdate(snap.data() as RentalDoc, input.status),
@@ -725,7 +723,7 @@ export async function setRentalStatus(rental: RentalDoc, status: RentalStatus): 
     const ref = doc(db, "rentals", rental.id);
     await runTransaction(db, async (tx) => {
         const snap = await tx.get(ref);
-        if (!snap.exists()) fail("Cette location n'existe plus (elle a peut-être été supprimée).");
+        if (!snap.exists()) fail(tr().fail.rentalGone);
         tx.update(ref, {
             status,
             ...returnedAtUpdate(snap.data() as RentalDoc, status),

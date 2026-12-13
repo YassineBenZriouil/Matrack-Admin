@@ -3,7 +3,6 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 
 import { DEMO, DEMO_ADMIN_UID, demoState } from "./demo";
-import { errorMessage } from "./errors";
 import { auth, db } from "./firebase";
 import type { UserDoc } from "./data";
 
@@ -15,28 +14,27 @@ type AuthState =
 
 type AuthContextValue = {
     state: AuthState;
-    /** Why the last sign-in was refused, in French. */
-    refusal: string | null;
+    /** Why the last sign-in was refused; the login page words it in the UI language. */
+    refusal: Refusal | null;
     login(email: string, password: string): Promise<void>;
     logout(): Promise<void>;
 };
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+export type Refusal =
+    | { kind: "notAdmin" | "disabled" | "noProfile" }
+    | { kind: "checkFailed"; error: unknown };
 
-const NOT_ADMIN = "Ce compte n'a pas accès au panneau d'administration.";
-const DISABLED = "Ce compte administrateur est désactivé.";
-const NO_PROFILE =
-    "Aucune fiche utilisateur pour ce compte. Créez le document users/{uid} dans la console Firebase.";
+const AuthContext = createContext<AuthContextValue | null>(null);
 
 function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     const [state, setState] = useState<AuthState>({ status: "checking" });
-    const [refusal, setRefusal] = useState<string | null>(null);
+    const [refusal, setRefusal] = useState<Refusal | null>(null);
 
     useEffect(() => {
         let stopProfile: (() => void) | null = null;
 
-        const refuse = (message: string) => {
-            setRefusal(message);
+        const refuse = (reason: Refusal) => {
+            setRefusal(reason);
             setState({ status: "signedOut" });
             void signOut(auth);
         };
@@ -56,15 +54,15 @@ function FirebaseAuthProvider({ children }: { children: ReactNode }) {
                 (snap) => {
                     // Ignore late events from a session that has ended.
                     if (auth.currentUser?.uid !== user.uid) return;
-                    if (!snap.exists()) return refuse(NO_PROFILE);
+                    if (!snap.exists()) return refuse({ kind: "noProfile" });
                     const profile = { ...snap.data(), id: snap.id } as UserDoc;
-                    if (profile.role !== "admin") return refuse(NOT_ADMIN);
-                    if (profile.active !== true) return refuse(DISABLED);
+                    if (profile.role !== "admin") return refuse({ kind: "notAdmin" });
+                    if (profile.active !== true) return refuse({ kind: "disabled" });
                     setState({ status: "admin", user, profile });
                 },
                 (err) => {
                     if (auth.currentUser?.uid !== user.uid) return;
-                    refuse(`Impossible de vérifier ce compte : ${errorMessage(err)}`);
+                    refuse({ kind: "checkFailed", error: err });
                 }
             );
         });

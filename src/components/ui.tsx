@@ -11,7 +11,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { type DisplayStatus, STATUS_LABELS, STATUS_TONES } from "@shared/model";
+import { type DisplayStatus, STATUS_TONES } from "@shared/model";
+import { useI18n } from "../i18n/admin";
 import { IconAlert, IconCheck, IconClose, IconInfo, IconSearch } from "./icons";
 
 type BadgeStatus = DisplayStatus | "Reported";
@@ -22,8 +23,9 @@ type BadgeStatus = DisplayStatus | "Reported";
  * grey pill with what is stored, never as an empty pill.
  */
 export function StatusBadge({ status }: { status: BadgeStatus | null | undefined }) {
-    const known = status && Object.hasOwn(STATUS_LABELS, status) ? status : null;
-    const label = known ? STATUS_LABELS[known] : status ? String(status) : "Sans statut";
+    const { t } = useI18n();
+    const known = status && Object.hasOwn(STATUS_TONES, status) ? status : null;
+    const label = known ? t.status[known] : status ? String(status) : t.common.noStatus;
     return <span className={`badge tone-${known ? STATUS_TONES[known] : "neutral"}`}>{label}</span>;
 }
 
@@ -60,13 +62,14 @@ export function Notice({
     onClose?: () => void;
 }) {
     const Icon = NOTICE_ICONS[tone];
+    const { t } = useI18n();
     return (
         <div className={`notice notice-${tone}`} role={tone === "error" ? "alert" : "status"}>
             <Icon size={16} />
             <div className="notice-body">{children}</div>
             {onClose ? (
                 <button type="button" className="link-button" onClick={onClose}>
-                    Fermer
+                    {t.common.close}
                 </button>
             ) : null}
         </div>
@@ -227,6 +230,7 @@ export function Modal({
     children: ReactNode;
 }) {
     const titleId = useId();
+    const { t } = useI18n();
     return (
         <Layer
             role="dialog"
@@ -237,7 +241,7 @@ export function Modal({
         >
             <div className="modal-head">
                 <h2 id={titleId}>{title}</h2>
-                <button type="button" className="icon-button" onClick={onClose} aria-label="Fermer" title="Fermer">
+                <button type="button" className="icon-button" onClick={onClose} aria-label={t.common.close} title={t.common.close}>
                     <IconClose size={14} />
                 </button>
             </div>
@@ -259,7 +263,7 @@ export type ConfirmRequest = {
     danger?: boolean;
 };
 
-/** YBZ confirm sheet: Annuler (focused, the default) and the action. */
+/** YBZ confirm sheet: Cancel (focused, the default) and the action. */
 function ConfirmDialog({
     title,
     body,
@@ -271,6 +275,7 @@ function ConfirmDialog({
 }: ConfirmRequest & { onCancel: () => void; onConfirm: () => void }) {
     const titleId = useId();
     const bodyId = useId();
+    const { t } = useI18n();
     return (
         <Layer
             role="alertdialog"
@@ -289,7 +294,7 @@ function ConfirmDialog({
             </div>
             <div className="form-actions">
                 <button type="button" className="button" data-cancel onClick={onCancel}>
-                    Annuler
+                    {t.common.cancel}
                 </button>
                 <button type="button" className={danger ? "button danger" : "button primary"} onClick={onConfirm}>
                     {action}
@@ -302,7 +307,7 @@ function ConfirmDialog({
 /**
  * In-page confirmation instead of window.confirm. Render `dialog` once in the
  * page; `confirm(request)` opens it and resolves true when the action is
- * chosen, false on Annuler, Escape or a click on the scrim.
+ * chosen, false on Cancel, Escape or a click on the scrim.
  */
 export function useConfirm(): [dialog: ReactNode, confirm: (request: ConfirmRequest) => Promise<boolean>] {
     const [pending, setPending] = useState<{
@@ -480,11 +485,12 @@ export function TableState({
     empty: boolean;
     emptyText: string;
 }) {
+    const { t } = useI18n();
     if (error) return <Notice tone="error">{error}</Notice>;
     if (loading) {
         return (
             <p className="muted table-state" aria-live="polite">
-                Chargement…
+                {t.common.loading}
             </p>
         );
     }

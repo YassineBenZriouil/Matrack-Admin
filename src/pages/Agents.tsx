@@ -2,10 +2,10 @@ import { type FormEvent, useMemo, useState } from "react";
 
 import type { Role } from "@shared/model";
 import { Field, Modal, Notice, PageHeader, TableState, useConfirm } from "../components/ui";
+import { useI18n } from "../i18n/admin";
 import { useAdmin } from "../lib/auth";
 import { formatDate } from "../lib/dates";
 import { errorMessage } from "../lib/errors";
-import { quote } from "../lib/text";
 import {
     createAgent,
     fullName,
@@ -20,8 +20,6 @@ import {
     writeAgentProfile,
 } from "../lib/data";
 
-const ROLE_LABELS: Record<Role, string> = { admin: "Administrateur", agent: "Agent" };
-
 function isRole(role: unknown): role is Role {
     return role === "admin" || role === "agent";
 }
@@ -29,7 +27,7 @@ function isRole(role: unknown): role is Role {
 /**
  * The account state as the app and the rules read it: only `active: true`
  * signs in. A profile written before the field existed has no `active` at
- * all; it is not "désactivé" by an admin, it was never activated.
+ * all; it is not disabled by an admin, it was never activated.
  */
 function accountState(u: UserDoc): "active" | "disabled" | "legacy" {
     if (u.active === true) return "active";
@@ -43,13 +41,14 @@ export function Agents() {
     const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
     const [busyUid, setBusyUid] = useState<string | null>(null);
     const [confirmDialog, confirm] = useConfirm();
+    const { t, lang } = useI18n();
 
     const sorted = useMemo(
         () =>
             [...users.items].sort((a, b) =>
-                (fullName(a) || a.email || "").localeCompare(fullName(b) || b.email || "", "fr")
+                (fullName(a) || a.email || "").localeCompare(fullName(b) || b.email || "", lang)
             ),
-        [users.items]
+        [users.items, lang]
     );
 
     const run = async (uid: string, action: () => Promise<void>, ok: string) => {
@@ -69,36 +68,35 @@ export function Agents() {
         if (role === u.role) return;
         if (role === "admin") {
             const ok = await confirm({
-                title: "Donner les droits d'administrateur",
-                body: `Donner les droits d'administrateur à ${fullName(u) || u.email || "ce compte"} ?`,
-                detail:
-                    "Ce compte pourra gérer les agents, les véhicules, les locations et les signalements depuis ce panneau. Vous pourrez lui retirer ces droits plus tard.",
-                action: "Donner les droits",
+                title: t.agents.grantTitle,
+                body: t.agents.grantBody(fullName(u) || u.email || t.agents.thisAccount),
+                detail: t.agents.grantDetail,
+                action: t.agents.grantAction,
             });
             if (!ok) return;
         }
-        void run(u.id, () => setUserRole(u.id, role), `Rôle mis à jour : ${ROLE_LABELS[role]}.`);
+        void run(u.id, () => setUserRole(u.id, role), t.agents.roleUpdated(t.agents.roles[role]));
     };
 
     const reset = async (u: UserDoc) => {
         const ok = await confirm({
-            title: "Réinitialiser le mot de passe",
-            body: `Envoyer à ${u.email} un e-mail pour choisir un nouveau mot de passe ?`,
-            detail: "Le mot de passe actuel reste valable tant que le lien de l'e-mail n'a pas été utilisé.",
-            action: "Envoyer l'e-mail",
+            title: t.agents.resetTitle,
+            body: t.agents.resetBody(u.email),
+            detail: t.agents.resetDetail,
+            action: t.agents.resetAction,
         });
         if (!ok) return;
-        void run(u.id, () => sendReset(u.email), `E-mail de réinitialisation envoyé à ${u.email}.`);
+        void run(u.id, () => sendReset(u.email), t.agents.resetSent(u.email));
     };
 
     return (
         <>
             <PageHeader
-                title="Agents"
-                subtitle="Comptes qui peuvent se connecter à l'application mobile. Seul un compte actif peut l'utiliser."
+                title={t.nav.agents}
+                subtitle={t.agents.subtitle}
                 actions={
                     <button type="button" className="button primary" onClick={() => setCreating(true)}>
-                        Nouvel agent
+                        {t.agents.newAgent}
                     </button>
                 }
             />
@@ -113,12 +111,12 @@ export function Agents() {
                 <table>
                     <thead>
                         <tr>
-                            <th scope="col">Nom</th>
-                            <th scope="col">E-mail</th>
-                            <th scope="col">Rôle</th>
-                            <th scope="col">État</th>
-                            <th scope="col">Créé le</th>
-                            <th scope="col" className="actions-col">Actions</th>
+                            <th scope="col">{t.agents.name}</th>
+                            <th scope="col">{t.common.email}</th>
+                            <th scope="col">{t.agents.role}</th>
+                            <th scope="col">{t.agents.state}</th>
+                            <th scope="col">{t.agents.created}</th>
+                            <th scope="col" className="actions-col">{t.common.actions}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -131,15 +129,15 @@ export function Agents() {
                                 <tr key={u.id} className={state === "active" ? "" : "row-muted"}>
                                     <td>
                                         {name || "—"}
-                                        {self ? <span className="muted small"> (vous)</span> : null}
+                                        {self ? <span className="muted small">{t.agents.you}</span> : null}
                                     </td>
                                     <td>{u.email || "—"}</td>
                                     <td>
                                         <select
                                             value={isRole(u.role) ? u.role : ""}
                                             disabled={self || busy}
-                                            aria-label={`Rôle de ${name || u.email || "ce compte"}`}
-                                            title={self ? "Vous ne pouvez pas changer votre propre rôle." : undefined}
+                                            aria-label={t.agents.roleAria(name || u.email || t.agents.thisAccount)}
+                                            title={self ? t.agents.ownRole : undefined}
                                             onChange={(e) => {
                                                 const role = e.target.value;
                                                 if (isRole(role)) void changeRole(u, role);
@@ -147,19 +145,23 @@ export function Agents() {
                                         >
                                             {!isRole(u.role) ? (
                                                 <option value="" disabled>
-                                                    {u.role ? `${String(u.role)} (inconnu)` : "Sans rôle"}
+                                                    {u.role ? t.common.unknownValue(String(u.role)) : t.agents.noRole}
                                                 </option>
                                             ) : null}
-                                            <option value="agent">{ROLE_LABELS.agent}</option>
-                                            <option value="admin">{ROLE_LABELS.admin}</option>
+                                            <option value="agent">{t.agents.roles.agent}</option>
+                                            <option value="admin">{t.agents.roles.admin}</option>
                                         </select>
                                     </td>
                                     <td>
                                         <span className={state === "active" ? "chip" : "chip chip-muted"}>
-                                            {state === "active" ? "Actif" : state === "disabled" ? "Désactivé" : "Inactif"}
+                                            {state === "active"
+                                                ? t.agents.stateActive
+                                                : state === "disabled"
+                                                  ? t.agents.stateDisabled
+                                                  : t.agents.stateLegacy}
                                         </span>
                                         {state === "legacy" ? (
-                                            <div className="small muted">Ancienne fiche, à activer</div>
+                                            <div className="small muted">{t.agents.legacyNote}</div>
                                         ) : null}
                                     </td>
                                     <td>{formatDate(u.createdAt)}</td>
@@ -169,29 +171,33 @@ export function Agents() {
                                                 type="button"
                                                 className="button small"
                                                 disabled={self || busy}
-                                                title={self ? "Vous ne pouvez pas vous désactiver vous-même." : undefined}
+                                                title={self ? t.agents.selfDisable : undefined}
                                                 onClick={() =>
                                                     void run(
                                                         u.id,
                                                         () => setUserActive(u.id, state !== "active"),
                                                         state === "active"
-                                                            ? "Compte désactivé."
+                                                            ? t.agents.disabledMsg
                                                             : state === "disabled"
-                                                              ? "Compte réactivé."
-                                                              : "Compte activé."
+                                                              ? t.agents.reenabledMsg
+                                                              : t.agents.activatedMsg
                                                     )
                                                 }
                                             >
-                                                {state === "active" ? "Désactiver" : state === "disabled" ? "Réactiver" : "Activer"}
+                                                {state === "active"
+                                                    ? t.agents.disable
+                                                    : state === "disabled"
+                                                      ? t.agents.reenable
+                                                      : t.agents.activate}
                                             </button>
                                             <button
                                                 type="button"
                                                 className="button small"
                                                 disabled={busy || !u.email}
-                                                title={!u.email ? "Ce compte n'a pas d'adresse e-mail." : undefined}
+                                                title={!u.email ? t.agents.noEmail : undefined}
                                                 onClick={() => void reset(u)}
                                             >
-                                                Réinitialiser le mot de passe
+                                                {t.agents.resetTitle}
                                             </button>
                                         </div>
                                     </td>
@@ -204,7 +210,7 @@ export function Agents() {
                     loading={users.loading}
                     error={users.error}
                     empty={sorted.length === 0}
-                    emptyText={`Aucun compte. Créez le premier agent avec ${quote("Nouvel agent")}.`}
+                    emptyText={t.agents.empty}
                 />
             </div>
 
@@ -215,7 +221,7 @@ export function Agents() {
                         setCreating(false);
                         setMessage({
                             tone: "ok",
-                            text: `Agent ${email} créé. Communiquez-lui son mot de passe temporaire. Pour qu'il en choisisse un autre, envoyez-lui l'e-mail ${quote("Réinitialiser le mot de passe")} depuis cette page.`,
+                            text: t.agents.createdMsg(email),
                         });
                     }}
                 />
@@ -237,6 +243,7 @@ function CreateAgent({
     const [error, setError] = useState<string | null>(null);
     /** Auth account created but its profile write failed: offer a retry. */
     const [orphan, setOrphan] = useState<ProfileWriteError | null>(null);
+    const { t } = useI18n();
 
     const set = (key: keyof NewAgent) => (e: { target: { value: string } }) =>
         setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -245,7 +252,7 @@ function CreateAgent({
         e.preventDefault();
         setError(null);
         if (form.password.length < 6) {
-            setError("Le mot de passe doit contenir au moins 6 caractères.");
+            setError(t.agents.passwordShort);
             return;
         }
         setBusy(true);
@@ -275,21 +282,21 @@ function CreateAgent({
     };
 
     return (
-        <Modal title="Nouvel agent" onClose={onClose}>
+        <Modal title={t.agents.newAgent} onClose={onClose}>
             <form onSubmit={submit} className="stack">
                 {error ? <Notice tone="error">{error}</Notice> : null}
                 <div className="grid-2">
-                    <Field label="Prénom">
+                    <Field label={t.agents.firstName}>
                         <input value={form.firstName} onChange={set("firstName")} required disabled={!!orphan} />
                     </Field>
-                    <Field label="Nom">
+                    <Field label={t.agents.lastName}>
                         <input value={form.lastName} onChange={set("lastName")} required disabled={!!orphan} />
                     </Field>
                 </div>
-                <Field label="E-mail">
+                <Field label={t.common.email}>
                     <input type="email" value={form.email} onChange={set("email")} required disabled={!!orphan} />
                 </Field>
-                <Field label="Mot de passe temporaire" hint="6 caractères minimum. À transmettre à l'agent.">
+                <Field label={t.agents.tempPassword} hint={t.agents.tempHint}>
                     <input
                         type="text"
                         autoComplete="off"
@@ -301,15 +308,15 @@ function CreateAgent({
                 </Field>
                 <div className="form-actions">
                     <button type="button" className="button" onClick={onClose}>
-                        Annuler
+                        {t.common.cancel}
                     </button>
                     {orphan ? (
                         <button type="button" className="button primary" disabled={busy} onClick={() => void retry()}>
-                            {busy ? "Enregistrement…" : "Réessayer d'enregistrer la fiche"}
+                            {busy ? t.common.saving : t.agents.retry}
                         </button>
                     ) : (
                         <button type="submit" className="button primary" disabled={busy}>
-                            {busy ? "Création…" : "Créer l'agent"}
+                            {busy ? t.agents.creating : t.agents.create}
                         </button>
                     )}
                 </div>

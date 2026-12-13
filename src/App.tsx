@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
 import { Layout } from "./components/Layout";
+import { useI18n } from "./i18n/admin";
 import { useAuth } from "./lib/auth";
 import { Agents } from "./pages/Agents";
 import { Login } from "./pages/Login";
@@ -12,7 +13,8 @@ import { Vehicles } from "./pages/Vehicles";
 
 function AdminOnly() {
     const { state } = useAuth();
-    if (state.status === "checking") return <p className="splash muted">Chargement…</p>;
+    const { t } = useI18n();
+    if (state.status === "checking") return <p className="splash muted">{t.common.loading}</p>;
     if (state.status !== "admin") return <Navigate to="/connexion" replace />;
     return <Layout />;
 }
