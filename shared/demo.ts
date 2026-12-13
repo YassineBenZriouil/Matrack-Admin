@@ -128,14 +128,14 @@ export function createDemoData(now: Date = new Date()): DemoData {
     });
 
     const vehicles: Vehicle[] = [
-        vehicle("demo-v1", "12345-ب-6", "Dacia", "Logan", "Blanc", 2022, 110),
-        vehicle("demo-v2", "8421-أ-1", "Renault", "Clio", "Gris", 2021, 100),
-        vehicle("demo-v3", "AB-123-CD", "Peugeot", "208", "Noir", 2023, 80),
-        vehicle("demo-v4", "1234 KLM", "Seat", "Ibiza", "Rouge", 2020, 75),
-        vehicle("demo-v5", "56789-د-26", "Hyundai", "Accent", "Bleu", 2024, 10, "Neuve, pas encore louée."),
-        vehicle("demo-v6", "GH-456-JK", "Citroën", "C3", "Blanc", 2021, 70),
-        vehicle("demo-v7", "5678 BCD", "Toyota", "Yaris", "Gris", 2022, 65),
-        vehicle("demo-v8", "12345-و-6", "Kia", "Picanto", "Rouge", 2023, 50, "Rayure portière arrière gauche."),
+        vehicle("demo-v1", "12345-ب-6", "Dacia", "Logan", "White", 2022, 110),
+        vehicle("demo-v2", "8421-أ-1", "Renault", "Clio", "Grey", 2021, 100),
+        vehicle("demo-v3", "AB-123-CD", "Peugeot", "208", "Black", 2023, 80),
+        vehicle("demo-v4", "1234 KLM", "Seat", "Ibiza", "Red", 2020, 75),
+        vehicle("demo-v5", "56789-د-26", "Hyundai", "Accent", "Blue", 2024, 10, "New, not rented yet."),
+        vehicle("demo-v6", "GH-456-JK", "Citroën", "C3", "White", 2021, 70),
+        vehicle("demo-v7", "5678 BCD", "Toyota", "Yaris", "Grey", 2022, 65),
+        vehicle("demo-v8", "12345-و-6", "Kia", "Picanto", "Red", 2023, 50, "Scratch on the rear left door."),
     ];
     const byId = new Map(vehicles.map((v) => [v.id, v]));
 
@@ -172,7 +172,7 @@ export function createDemoData(now: Date = new Date()): DemoData {
 
     const rentals: Rental[] = [
         rental("demo-r1", "demo-v1", "Youssef El Amrani", "+212 6 11 22 33 44", "BK204518", -3, 4, "Active"),
-        rental("demo-r2", "demo-v2", "Claire Martin", "+33 6 12 34 56 78", "19AB45612", -12, -3, "Overdue", "Ne répond plus depuis lundi."),
+        rental("demo-r2", "demo-v2", "Claire Martin", "+33 6 12 34 56 78", "19AB45612", -12, -3, "Overdue", "Not answering since Monday."),
         rental("demo-r3", "demo-v3", "Javier Moreno", "+34 612 345 678", "X1234567L", -6, 0, "Due"),
         rental("demo-r4", "demo-v4", "Imane Benali", "+212 6 55 44 33 22", "EE781203", -20, -10, "Returned"),
         rental("demo-r5", "demo-v6", "Lucía García", "+34 655 123 987", "Y7654321K", -30, -22, "Returned"),
@@ -219,7 +219,7 @@ export function createDemoData(now: Date = new Date()): DemoData {
             "demo-v2",
             "demo-r2",
             DEMO_AGENT_UID,
-            "Voiture garée devant l'agence Maârif, client injoignable.",
+            "Car parked outside the Maârif branch, client unreachable.",
             LOCATIONS[0],
             5
         ),
@@ -228,7 +228,7 @@ export function createDemoData(now: Date = new Date()): DemoData {
             "demo-v7",
             "demo-r7",
             DEMO_AGENT2_UID,
-            "Vue sur le parking du Morocco Mall, pneu avant droit à plat.",
+            "Seen in the Morocco Mall car park, front right tyre flat.",
             LOCATIONS[1],
             28
         ),
@@ -237,7 +237,7 @@ export function createDemoData(now: Date = new Date()): DemoData {
             "demo-v8",
             "demo-r8",
             DEMO_AGENT_UID,
-            "Retard de rendu, véhicule repéré boulevard d'Anfa.",
+            "Late return, car spotted on Boulevard d'Anfa.",
             LOCATIONS[2],
             110,
             98

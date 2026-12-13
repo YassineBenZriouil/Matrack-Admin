@@ -11,10 +11,10 @@
 // Captures use sample data only (the app's demo mode, EXPO_PUBLIC_DEMO=1, and the admin's,
 // VITE_DEMO=1). Convert them to WebP, for example `cwebp -q 82 -m 6 in.png -o out.webp`, and set
 // width and height below to their real pixel size. The camera view itself is always dark in the
-// app: if app-scan shows the camera rather than the "Plaque détectée" form, save the same capture
+// app: if app-scan shows the camera rather than the "Plate detected" form, save the same capture
 // under both names.
 //
-// The captures themselves are of the French UI. Each shot's name, caption and alt text are in
+// The captures themselves are of the English UI. Each shot's name, caption and alt text are in
 // src/i18n/landing.ts (t.shots[id]), in English and French.
 import type { LandingDict } from '../i18n/landing';
 import type { IconName } from './components/Icon';

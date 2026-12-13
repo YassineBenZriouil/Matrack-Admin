@@ -19,7 +19,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/overview-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/media/overview-light.png">
-    <img src="docs/media/overview-dark.png" alt="Aperçu: overdue rentals, open reports, agents and vehicles">
+    <img src="docs/media/overview-dark.png" alt="Overview: overdue rentals, open reports, agents and vehicles">
   </picture>
 </p>
 
@@ -33,17 +33,17 @@
 
 ## Screens
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/vehicules-dark.png"><img src="docs/media/vehicules-light.png" alt="Véhicules: every car with its current status"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/vehicules-dark.png"><img src="docs/media/vehicules-light.png" alt="Vehicles: every car with its current status"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/locations-dark.png"><img src="docs/media/locations-light.png" alt="Locations: rentals and their statuses"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/locations-dark.png"><img src="docs/media/locations-light.png" alt="Rentals: each rental and its status"></picture>
 
-| Signalements | Agents |
+| Reports | Agents |
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/signalements-dark.png"><img src="docs/media/signalements-light.png" alt="Reports"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/agents-dark.png"><img src="docs/media/agents-light.png" alt="Agents"></picture> |
 
-| Connexion | On a phone |
+| Sign-in | On a phone |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/login-dark.png"><img src="docs/media/login-light.png" alt="Sign in, with the radar"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/mobile-overview-dark.png"><img src="docs/media/mobile-overview-light.png" width="260" alt="The overview on a phone"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/login-dark.png"><img src="docs/media/login-light.png" alt="Log in, with the radar"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/mobile-overview-dark.png"><img src="docs/media/mobile-overview-light.png" width="260" alt="The overview on a phone"></picture> |
 
 Screenshots use the panel's demo mode: every name, plate and number is made up.
 
