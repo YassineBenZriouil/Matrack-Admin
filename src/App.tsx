@@ -19,7 +19,7 @@ function AdminOnly() {
 
 export function App() {
     return (
-        <BrowserRouter>
+        <BrowserRouter basename="/admin">
             <Routes>
                 <Route path="/connexion" element={<Login />} />
                 <Route element={<AdminOnly />}>

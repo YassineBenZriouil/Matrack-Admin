@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import react from "@vitejs/plugin-react";
@@ -6,8 +7,19 @@ import { defineConfig } from "vite";
 // shared/ is the data contract copied from Matrack-Mobile, imported as @shared/...
 const sharedDir = fileURLToPath(new URL("./shared", import.meta.url));
 
+// The landing page's captures in public/media/, listed once when the build or
+// the dev server starts. src/landing/media.ts shows a capture only when its
+// files are listed, and a placeholder frame otherwise.
+const mediaDir = new URL("./public/media/", import.meta.url);
+const mediaFiles = existsSync(mediaDir)
+    ? readdirSync(mediaDir).filter((name) => !name.startsWith(".")).sort()
+    : [];
+
 export default defineConfig({
     plugins: [react()],
+    define: {
+        __MEDIA_FILES__: JSON.stringify(mediaFiles),
+    },
     // The Firebase web config is read from VITE_FIREBASE_* in .env (repo root,
     // Vite's default envDir). On Vercel there is no .env: the same names are
     // project env vars, which Vite reads from process.env.

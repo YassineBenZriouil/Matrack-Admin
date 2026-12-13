@@ -1,0 +1,71 @@
+/* Matrack-Landing extension of the YBZ Design System. ybz-tokens.css is a verbatim copy of
+ * YBZ-Design-System/dist/css/tokens.css and is never edited; everything this site adds is an
+ * --mt-* token here. This is the only file allowed literal colours, and every colour has a
+ * value in both themes. */
+
+:root {
+  /* Layout: a landing page is wider than a YBZ panel; the content column still has edges. */
+  --mt-content-max: 1120px;
+  --mt-header-height: 64px;
+  --mt-section-y: 112px;
+  --mt-section-y-mobile: 64px;
+  --mt-hero-top: 96px;
+  --mt-hero-top-mobile: 48px;
+  --mt-hero-copy-max: 620px;
+  --mt-hero-card: 400px;
+  --mt-hero-mark: 64px;
+  --mt-hero-mark-mobile: 56px;
+  --mt-lede-max: 600px;
+
+  /* Type: one size above type.headline for the hero, with the headline weight and tracking. */
+  --mt-type-hero-size: clamp(2.5rem, 6.4vw, 4.5rem);
+  --mt-type-hero-line-height: 1.04;
+  --mt-type-lede-size: 1.125rem;
+  --mt-type-section-lede-size: 1rem;
+
+  /* Device frames around the captures. A phone capture is an iPhone screenshot
+   * (1206 x 2622); the admin capture is a 1440 x 900 window at 2x (2880 x 1800). The frames
+   * keep these ratios, so a placeholder takes exactly the room its capture will. */
+  --mt-phone-ratio: 1206 / 2622;
+  --mt-phone-max: 272px;
+  --mt-desktop-ratio: 16 / 10;
+  --mt-browser-dot: 10px;
+  --mt-island-width: 30%;
+
+  /* Licence plates are drawn like real plates: black on white with a black edge, in both
+   * themes (like the app's `plate` tokens in constants/mattrakTokens.ts). */
+  --mt-plate-ground: #ffffff;
+  --mt-plate-ink: #000000;
+  --mt-plate-edge: #000000;
+  --mt-plate-edge-lg: 3px;
+  --mt-plate-edge-md: 2px;
+  --mt-type-plate-lg: 2.25rem;
+  --mt-type-plate-md: 1.25rem;
+  --mt-type-plate-sm: 0.9rem;
+  --mt-plate-tracking: 0.08em;
+
+  /* Status tones: the one documented exception to "black, white and greys only", decided by
+   * the product owner. Values copied from the Matrack admin (admin/src/style/mt-tokens.css):
+   * Actif green, Échéance orange, Retard red, Rendu / Libre / Inconnu grey, Signalé orange.
+   * A tinted pill, never a fill; the label stays readable on its tint (WCAG AA). */
+  --mt-tone-ok-bg: rgba(48, 209, 88, 0.14);
+  --mt-tone-ok-text: #4cd877;
+  --mt-tone-warn-bg: rgba(255, 159, 10, 0.15);
+  --mt-tone-warn-text: #ffb340;
+  --mt-tone-danger-bg: rgba(255, 59, 48, 0.17);
+  --mt-tone-danger-text: #ff7a72;
+  --mt-tone-neutral-bg: var(--c-active);
+  --mt-tone-neutral-text: var(--c-text-2);
+  --mt-pill-dot: 6px;
+}
+
+:root.light {
+  --mt-tone-ok-bg: rgba(52, 199, 89, 0.16);
+  --mt-tone-ok-text: #1b6e33;
+  --mt-tone-warn-bg: rgba(255, 149, 0, 0.18);
+  --mt-tone-warn-text: #8f4700;
+  --mt-tone-danger-bg: rgba(255, 59, 48, 0.13);
+  --mt-tone-danger-text: #b3160c;
+  --mt-tone-neutral-bg: var(--c-active);
+  --mt-tone-neutral-text: var(--c-text-2);
+}

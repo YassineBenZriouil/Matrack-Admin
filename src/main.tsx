@@ -1,17 +1,20 @@
-import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import "./style/ybz-tokens.css";
-import "./style/mt-tokens.css";
-import "./styles.css";
-import "./theme/theme";
-import { App } from "./App";
-import { AuthProvider } from "./lib/auth";
+/**
+ * One site, two apps. The landing page lives at / and the admin dashboard
+ * under /admin. Each is a separate chunk with its own global styles, so only
+ * one of them is ever loaded in a page; links between them are plain <a>
+ * (a full page load), never client-side navigation.
+ */
+const ADMIN_BASE = "/admin";
 
-createRoot(document.getElementById("root")!).render(
-    <StrictMode>
-        <AuthProvider>
-            <App />
-        </AuthProvider>
-    </StrictMode>
-);
+const element = document.getElementById("root");
+if (!element) throw new Error("#root is missing from index.html");
+const root = createRoot(element);
+
+const path = window.location.pathname;
+if (path === ADMIN_BASE || path.startsWith(`${ADMIN_BASE}/`)) {
+    void import("./admin-main").then(({ mountAdmin }) => mountAdmin(root));
+} else {
+    void import("./landing/main").then(({ mountLanding }) => mountLanding(root));
+}

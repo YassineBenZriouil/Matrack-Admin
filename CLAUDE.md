@@ -1,8 +1,13 @@
-# Mattrak Admin
+# Mattrak Web
 
 The web admin panel of Mattrak, a plate-checking app for one car-rental company. The admin manages agents, vehicles, rentals and their statuses, reports and scans. Field agents use the mobile app in [Matrack-Mobile](https://github.com/YassineBenZriouil/Matrack-Mobile) (`~/Documents/Pro/Matrack`).
 
-Vite 8 + React 19 + React Router 8 + strict TypeScript, Firebase JS SDK 13 (Auth + Firestore, free Spark plan). Version 2.0.0. Hosted on Vercel at https://ybz-matrack-admin.vercel.app. The website (Matrack-Landing, private) is https://ybz-matrack.vercel.app.
+Vite 8 + React 19 + React Router 8 + strict TypeScript, Firebase JS SDK 13 (Auth + Firestore, free Spark plan). Version 2.0.0. One site at https://ybz-matrack.vercel.app (Vercel project `ybz-matrack`) holds two apps:
+
+- **The landing page at `/`** (`src/landing/`, entry `src/landing/main.tsx`).
+- **The admin dashboard under `/admin`** (everything else in `src/`, entry `src/admin-main.tsx`; React Router `basename="/admin"`, login at `/admin/connexion`).
+
+`src/main.tsx` picks one by path and lazy-loads it, so each page loads only its own global styles. Links between the two are plain `<a>` (a full page load), never client-side navigation. The landing captures live in `public/media/` (listed at build time into `__MEDIA_FILES__`).
 
 The product is called **Mattrak**, while the repos and Vercel URLs are called **Matrack**. Both spellings are intentional, so don't "fix" either one. Author: Yassine Ben Zriouil.
 
@@ -79,6 +84,7 @@ These are the only React Bits components, and they're the documented exceptions 
 
 ## Deploying
 
-- Vercel project `ybz-matrack-admin`, root `.`, framework Vite, the six `VITE_FIREBASE_*` env vars. `vercel deploy --prod`.
-- `ybz-matrack-admin.vercel.app` must be in Firebase **Authentication > Settings > Authorized domains**.
+- Vercel project `ybz-matrack`, root `.`, framework Vite, the six `VITE_FIREBASE_*` env vars. `vercel deploy --prod`.
+- `ybz-matrack.vercel.app` must be in Firebase **Authentication > Settings > Authorized domains**.
+- The pre-paint theme script in `index.html` defaults to system on `/` and dark under `/admin`; recompute its CSP hash after any edit.
 - First admin: created by hand in the console, see `docs/SETUP.md` §1.
