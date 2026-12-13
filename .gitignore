@@ -1,5 +1,9 @@
 node_modules
 dist
 *.tsbuildinfo
+
+# Local env (the Firebase web config) and the Vercel project link
 .env
 .env.*
+!.env.example
+.vercel

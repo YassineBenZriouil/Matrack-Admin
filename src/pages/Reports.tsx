@@ -77,6 +77,7 @@ export function Reports() {
             ) : null}
 
             <Tabs
+                label="Afficher les signalements"
                 value={view}
                 onChange={setView}
                 options={[
@@ -183,7 +184,11 @@ export function Reports() {
                     loading={reports.loading}
                     error={reports.error}
                     empty={shown.length === 0}
-                    emptyText={view === "open" ? "Aucun signalement ouvert." : "Aucun signalement traité."}
+                    emptyText={
+                        view === "open"
+                            ? "Aucun signalement ouvert. Ceux que les agents envoient depuis l'application apparaissent ici."
+                            : "Aucun signalement traité pour l'instant."
+                    }
                 />
             </div>
         </>

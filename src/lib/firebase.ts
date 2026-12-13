@@ -9,12 +9,12 @@ import { type Firestore, getFirestore } from "firebase/firestore";
 
 import { DEMO } from "./demo";
 
-// Same Firebase project as the mobile app, read from the repo-root .env (the
-// EXPO_PUBLIC_FIREBASE_* values the app uses; see ../.env.example), or from
-// the environment when there is no .env (Vercel project env vars: Vite
-// exposes process.env keys matching envPrefix). These are public web
-// identifiers inlined into the bundle, not secrets: access is enforced by
-// firestore.rules.
+// The same Firebase project as the mobile app, configured by the six
+// VITE_FIREBASE_* values: from .env at the repo root (see .env.example), or
+// from the environment when there is no .env (Vercel project env vars, which
+// Vite reads from process.env). These are public web identifiers inlined into
+// the bundle, not secrets: access is enforced by the Firestore rules
+// (firestore.rules in Matrack-Mobile).
 function env(name: keyof ImportMetaEnv): string {
     const value = import.meta.env[name];
     if (!value) {
@@ -25,12 +25,12 @@ function env(name: keyof ImportMetaEnv): string {
 
 function readConfig(): FirebaseOptions {
     return {
-        apiKey: env("EXPO_PUBLIC_FIREBASE_API_KEY"),
-        authDomain: env("EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN"),
-        projectId: env("EXPO_PUBLIC_FIREBASE_PROJECT_ID"),
-        storageBucket: env("EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET"),
-        messagingSenderId: env("EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID"),
-        appId: env("EXPO_PUBLIC_FIREBASE_APP_ID"),
+        apiKey: env("VITE_FIREBASE_API_KEY"),
+        authDomain: env("VITE_FIREBASE_AUTH_DOMAIN"),
+        projectId: env("VITE_FIREBASE_PROJECT_ID"),
+        storageBucket: env("VITE_FIREBASE_STORAGE_BUCKET"),
+        messagingSenderId: env("VITE_FIREBASE_MESSAGING_SENDER_ID"),
+        appId: env("VITE_FIREBASE_APP_ID"),
     };
 }
 

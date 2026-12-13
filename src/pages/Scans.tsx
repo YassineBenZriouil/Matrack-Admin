@@ -43,7 +43,7 @@ export function Scans() {
                     loading={scans.loading}
                     error={scans.error}
                     empty={scans.items.length === 0}
-                    emptyText="Aucun scan pour l'instant."
+                    emptyText="Aucun scan pour l'instant. Chaque plaque lue par un agent dans l'application apparaît ici."
                 />
             </div>
         </>

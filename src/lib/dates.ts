@@ -6,10 +6,20 @@ function pad(n: number): string {
     return String(n).padStart(2, "0");
 }
 
+/**
+ * The value as a Date, or null. Old documents may hold a date as a string or
+ * a number instead of a Timestamp: those read as missing, never as a crash.
+ */
+function asDate(value: TsLike): Date | null {
+    if (!value || typeof (value as { toDate?: unknown }).toDate !== "function") return null;
+    const d = value.toDate();
+    return Number.isNaN(d.getTime()) ? null : d;
+}
+
 /** "YYYY-MM-DD" for <input type="date">, from local date parts. */
 export function toInputDate(value: TsLike | Date): string {
-    if (!value) return "";
-    const d = value instanceof Date ? value : value.toDate();
+    const d = value instanceof Date ? value : asDate(value);
+    if (!d) return "";
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
@@ -28,18 +38,17 @@ export function startOfToday(): Date {
 
 /** True when the date's day is before today (a due date that has passed). */
 export function isBeforeToday(value: TsLike): boolean {
-    if (!value) return false;
-    return value.toDate().getTime() < startOfToday().getTime();
+    const d = asDate(value);
+    return d !== null && d.getTime() < startOfToday().getTime();
 }
 
 export function formatDate(value: TsLike): string {
-    if (!value) return "—";
-    return value.toDate().toLocaleDateString("fr-FR");
+    return asDate(value)?.toLocaleDateString("fr-FR") ?? "—";
 }
 
 export function formatDateTime(value: TsLike): string {
-    if (!value) return "—";
-    const d = value.toDate();
+    const d = asDate(value);
+    if (!d) return "—";
     return `${d.toLocaleDateString("fr-FR")} ${d.toLocaleTimeString("fr-FR", {
         hour: "2-digit",
         minute: "2-digit",
@@ -48,5 +57,5 @@ export function formatDateTime(value: TsLike): string {
 
 /** Seconds for sorting; missing or pending server timestamps sort as "now". */
 export function seconds(value: { seconds: number } | null | undefined): number {
-    return value?.seconds ?? Date.now() / 1000;
+    return typeof value?.seconds === "number" ? value.seconds : Date.now() / 1000;
 }

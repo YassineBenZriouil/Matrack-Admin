@@ -38,6 +38,9 @@ import {
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import {
+    currentRental,
+    type DisplayStatus,
+    displayStatus,
     MAX_PLATE_LENGTH,
     normalizePlate,
     plateFields,
@@ -67,8 +70,15 @@ export type RentalDoc = Loose<
     Rental,
     "plateKey" | "startDate" | "dueDate" | "createdAt" | "updatedAt"
 >;
-/** The doc id is the Auth uid; it is read into `id`, like the other docs. */
-export type UserDoc = Omit<Loose<UserProfile, "firstName" | "lastName" | "createdAt">, "uid"> & {
+/**
+ * The doc id is the Auth uid; it is read into `id`, like the other docs.
+ * Profiles written before `active` existed have no such field: they count as
+ * inactive everywhere (the app and the rules only accept `active == true`).
+ */
+export type UserDoc = Omit<
+    Loose<UserProfile, "firstName" | "lastName" | "createdAt" | "active">,
+    "uid"
+> & {
     id: string;
 };
 export type ReportDoc = Loose<Report, "createdAt" | "location">;
@@ -83,12 +93,40 @@ export function fullName(u: Pick<UserDoc, "firstName" | "lastName">): string {
     return [u.firstName, u.lastName].filter(Boolean).join(" ");
 }
 
-/** The vehicle's rental that is not Returned, most recent start first. */
-export function openRentalOf(vehicleId: string, rentals: RentalDoc[]): RentalDoc | null {
-    const open = rentals
-        .filter((r) => r.vehicleId === vehicleId && r.status !== "Returned")
-        .sort((a, b) => (b.startDate?.seconds ?? 0) - (a.startDate?.seconds ?? 0));
-    return open[0] ?? null;
+/** Rentals grouped by vehicle id. */
+export function rentalsByVehicle(rentals: RentalDoc[]): Map<string, RentalDoc[]> {
+    const byVehicle = new Map<string, RentalDoc[]>();
+    for (const r of rentals) {
+        const list = byVehicle.get(r.vehicleId);
+        if (list) list.push(r);
+        else byVehicle.set(r.vehicleId, [r]);
+    }
+    return byVehicle;
+}
+
+export type VehicleStatus = {
+    /** The rental the app shows: the newest open one, else the newest returned one. */
+    rental: RentalDoc | null;
+    /** Its status; Available (Libre) when the car has never been rented. */
+    status: DisplayStatus;
+};
+
+/**
+ * A known vehicle's status exactly as the mobile app derives it, with the
+ * shared currentRental and displayStatus: a car whose last rental was
+ * returned shows Rendu, a car never rented shows Libre. Pass the vehicle's
+ * own rentals (rentalsByVehicle).
+ */
+export function vehicleStatus(rentals: readonly RentalDoc[] | undefined): VehicleStatus {
+    // currentRental's type wants a startDate on every rental. Old docs may
+    // miss it, which it already handles at run time (sorted as the oldest).
+    const rental = currentRental((rentals ?? []) as Array<RentalDoc & Pick<Rental, "startDate">>);
+    return { rental, status: displayStatus(true, rental) };
+}
+
+/** The vehicle has a rental that is not Returned (Actif, Échéance, Retard). */
+export function isRented({ rental }: VehicleStatus): boolean {
+    return rental !== null && rental.status !== "Returned";
 }
 
 /* --------------------------------------------------------------- queries */
@@ -283,14 +321,28 @@ export async function setUserActive(uid: string, active: boolean): Promise<void>
     await updateDoc(doc(db, "users", uid), { active });
 }
 
+/**
+ * Change a profile's role. The rules accept a profile write only when the
+ * result has a boolean `active`, so an old profile without one gets
+ * `active: false` in the same write: what it already meant (it can't sign
+ * in), now stored explicitly. Decided from the stored document.
+ */
 export async function setUserRole(uid: string, role: Role): Promise<void> {
     if (role !== "admin" && role !== "agent") fail("Rôle inconnu.");
     if (DEMO) {
         return demoWrite(`Rôle de ${uid} : ${role}`, (d) => {
-            d.users = d.users.map((u) => (u.id === uid ? { ...u, role } : u));
+            d.users = d.users.map((u) =>
+                u.id === uid ? { ...u, role, active: u.active === true } : u
+            );
         });
     }
-    await updateDoc(doc(db, "users", uid), { role });
+    const ref = doc(db, "users", uid);
+    await runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) fail("Ce compte n'existe plus.");
+        const stored = snap.data() as Partial<UserDoc>;
+        tx.update(ref, typeof stored.active === "boolean" ? { role } : { role, active: false });
+    });
 }
 
 export async function sendReset(email: string): Promise<void> {
@@ -444,6 +496,10 @@ function demoSaveVehicle(
     });
 }
 
+/**
+ * Delete a vehicle document. Its rentals and reports stay (Locations lists
+ * them under "Véhicule supprimé"); agents no longer find the car by its plate.
+ */
 export async function deleteVehicle(id: string): Promise<void> {
     if (DEMO) {
         return demoWrite(`Véhicule ${id} supprimé`, (d) => {

@@ -6,10 +6,13 @@ import { CountUpNumber } from "../components/reactbits/CountUp/CountUpNumber";
 import { IconCar, IconChevronRight, IconFlag, IconRental, IconUsers } from "../components/icons";
 import { Notice, PageHeader, StatusBadge } from "../components/ui";
 import { formatDate, formatDateTime, isBeforeToday, seconds } from "../lib/dates";
+import { count, quote } from "../lib/text";
 import {
     fullName,
+    isRented,
     openReportsQuery,
     type RentalDoc,
+    rentalsByVehicle,
     rentalsQuery,
     type ReportDoc,
     type UserDoc,
@@ -18,6 +21,7 @@ import {
     vehicleKey,
     type VehicleDoc,
     vehiclesQuery,
+    vehicleStatus,
 } from "../lib/data";
 
 const LIST_SIZE = 5;
@@ -40,8 +44,13 @@ export function Overview() {
     const overdue = rentals.items.filter((r) => r.status === "Overdue").length;
     const unmarked = rentals.items.filter((r) => r.status !== "Overdue" && needsAttention(r)).length;
     const agents = users.items.filter((u) => u.role === "agent");
-    const activeAgents = agents.filter((u) => u.active).length;
-    const rentedVehicles = new Set(rentals.items.filter((r) => r.status !== "Returned").map((r) => r.vehicleId)).size;
+    const activeAgents = agents.filter((u) => u.active === true).length;
+    // Each existing car's status as the app shows it (shared currentRental +
+    // displayStatus): rented = Actif, Échéance or Retard.
+    const rentedVehicles = useMemo(() => {
+        const byVehicle = rentalsByVehicle(rentals.items);
+        return vehicles.items.filter((v) => isRented(vehicleStatus(byVehicle.get(v.id)))).length;
+    }, [rentals.items, vehicles.items]);
 
     const late = useMemo(
         () =>
@@ -70,7 +79,11 @@ export function Overview() {
                     Icon={IconRental}
                     value={overdue}
                     loading={rentals.loading}
-                    foot={unmarked > 0 ? `${unmarked} autre(s) échéance(s) dépassée(s)` : "Locations marquées « Retard »"}
+                    foot={
+                        unmarked > 0
+                            ? `Et ${count(unmarked, "autre échéance dépassée", "autres échéances dépassées")}`
+                            : `Locations marquées ${quote("Retard")}`
+                    }
                 />
                 <Stat
                     to="/signalements"
@@ -86,14 +99,14 @@ export function Overview() {
                     Icon={IconUsers}
                     value={agents.length}
                     loading={users.loading}
-                    foot={`${activeAgents} actif(s)`}
+                    foot={activeAgents === agents.length ? `${count(activeAgents, "actif", "actifs")}` : `${count(activeAgents, "actif", "actifs")} sur ${agents.length}`}
                 />
                 <Stat
                     to="/vehicules"
                     label="Véhicules"
                     Icon={IconCar}
                     value={vehicles.items.length}
-                    loading={vehicles.loading}
+                    loading={vehicles.loading || rentals.loading}
                     foot={`${rentedVehicles} en location`}
                 />
             </section>

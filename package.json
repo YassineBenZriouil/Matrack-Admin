@@ -1,7 +1,8 @@
 {
-  "name": "mattrak-admin",
+  "name": "matrack-admin",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "author": "Yassine Ben Zriouil",
   "type": "module",
   "scripts": {
     "dev": "vite",

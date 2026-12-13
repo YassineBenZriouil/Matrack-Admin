@@ -2,13 +2,15 @@ import { type FormEvent, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { normalizePlate, plateForDisplay, RENTAL_STATUSES, type RentalStatus, STATUS_LABELS, STATUS_TONES } from "@shared/model";
-import { IconAlert } from "../components/icons";
-import { Field, Modal, Notice, PageHeader, SearchField, TableState, Tabs } from "../components/ui";
+import { IconAlert, IconTrash } from "../components/icons";
+import { Field, Modal, Notice, PageHeader, SearchField, TableState, Tabs, useConfirm } from "../components/ui";
 import { formatDate, fromInputDate, isBeforeToday, toInputDate } from "../lib/dates";
 import { errorMessage } from "../lib/errors";
+import { quote } from "../lib/text";
 import {
     deleteRental,
     type RentalDoc,
+    rentalsByVehicle,
     rentalsQuery,
     saveRental,
     setRentalStatus,
@@ -16,6 +18,7 @@ import {
     vehicleKey,
     type VehicleDoc,
     vehiclesQuery,
+    vehicleStatus,
 } from "../lib/data";
 
 type Filter = "open" | "all" | RentalStatus;
@@ -51,11 +54,13 @@ export function Rentals() {
     const [editing, setEditing] = useState<RentalDoc | "new" | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
     const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+    const [confirmDialog, confirm] = useConfirm();
 
     const vehicleById = useMemo(
         () => new Map(vehicles.items.map((v) => [v.id, v])),
         [vehicles.items]
     );
+    const byVehicle = useMemo(() => rentalsByVehicle(rentals.items), [rentals.items]);
 
     const scopedRentals = useMemo(
         () =>
@@ -113,7 +118,24 @@ export function Rentals() {
     };
 
     const remove = async (r: RentalDoc) => {
-        if (!window.confirm(`Supprimer la location de ${r.clientName} ? Cette action est définitive.`)) return;
+        const v = vehicleById.get(r.vehicleId);
+        // What the app will show for the car once this rental is gone.
+        const own = byVehicle.get(r.vehicleId) ?? [];
+        const before = vehicleStatus(own).status;
+        const after = vehicleStatus(own.filter((x) => x.id !== r.id)).status;
+        const change =
+            v && before !== after
+                ? `Dans l'application, ce véhicule passera de ${quote(STATUS_LABELS[before] ?? before)} à ${quote(STATUS_LABELS[after] ?? after)}. `
+                : "";
+        const ok = await confirm({
+            title: "Supprimer la location",
+            body: `Supprimer la location de ${r.clientName || "ce client"}${v?.plate ? ` (${plateForDisplay(v.plate)})` : ""} ?`,
+            detail: `${change}Cette action est définitive.`,
+            action: "Supprimer",
+            danger: true,
+        });
+        if (!ok) return;
+        setMessage(null);
         try {
             await deleteRental(r.id);
             setMessage({ tone: "ok", text: "Location supprimée." });
@@ -129,9 +151,11 @@ export function Rentals() {
             <PageHeader
                 title="Locations"
                 subtitle={
-                    lateCount > 0
-                        ? `${lateCount} location(s) ont dépassé leur échéance sans être marquées « ${STATUS_LABELS.Overdue} ».`
-                        : "Le statut de chaque location se règle à la main."
+                    lateCount === 1
+                        ? `1 location a dépassé son échéance sans être marquée ${quote(STATUS_LABELS.Overdue)}.`
+                        : lateCount > 1
+                          ? `${lateCount} locations ont dépassé leur échéance sans être marquées ${quote(STATUS_LABELS.Overdue)}.`
+                          : "Le statut de chaque location se règle à la main."
                 }
                 actions={
                     <button type="button" className="button primary" onClick={() => setEditing("new")}>
@@ -159,6 +183,7 @@ export function Rentals() {
                 </div>
             ) : (
                 <Tabs
+                    label="Filtrer les locations par statut"
                     value={filter}
                     onChange={setFilter}
                     options={[
@@ -256,8 +281,14 @@ export function Rentals() {
                                             <button type="button" className="button small" onClick={() => setEditing(r)}>
                                                 Modifier
                                             </button>
-                                            <button type="button" className="button small danger" onClick={() => void remove(r)}>
-                                                Supprimer
+                                            <button
+                                                type="button"
+                                                className="button small icon"
+                                                aria-label={`Supprimer la location de ${r.clientName || "ce client"}`}
+                                                title="Supprimer la location"
+                                                onClick={() => void remove(r)}
+                                            >
+                                                <IconTrash size={16} />
                                             </button>
                                         </div>
                                     </td>
@@ -270,7 +301,13 @@ export function Rentals() {
                     loading={rentals.loading || vehicles.loading}
                     error={rentals.error ?? vehicles.error}
                     empty={shown.length === 0}
-                    emptyText={search ? "Aucune location ne correspond." : "Aucune location."}
+                    emptyText={
+                        search
+                            ? "Aucune location ne correspond à cette recherche."
+                            : scoped || effectiveFilter !== "all"
+                              ? "Aucune location dans cette vue."
+                              : `Aucune location pour l'instant. Créez la première avec ${quote("Nouvelle location")}.`
+                    }
                 />
             </div>
 
@@ -287,6 +324,7 @@ export function Rentals() {
                     }}
                 />
             ) : null}
+            {confirmDialog}
         </>
     );
 }
@@ -323,10 +361,7 @@ function RentalForm({
         () => [...vehicles].sort((a, b) => vehicleKey(a).localeCompare(vehicleKey(b), "fr")),
         [vehicles]
     );
-    const openIds = useMemo(
-        () => new Set(rentals.filter((r) => r.status !== "Returned").map((r) => r.vehicleId)),
-        [rentals]
-    );
+    const byVehicle = useMemo(() => rentalsByVehicle(rentals), [rentals]);
 
     const conflicts =
         vehicleId && status !== "Returned"
@@ -356,14 +391,8 @@ function RentalForm({
             setError("L'échéance ne peut pas précéder le début.");
             return;
         }
-        if (
-            conflicts.length > 0 &&
-            !window.confirm(
-                `Ce véhicule a déjà une location non rendue (${conflicts.map((c) => c.clientName).join(", ")}). Il ne devrait y en avoir qu'une. Enregistrer quand même ?`
-            )
-        )
-            return;
-
+        // An open rental already on this car is shown above the buttons, and
+        // the save button then reads "Enregistrer quand même".
         setBusy(true);
         try {
             await saveRental(rental, {
@@ -391,18 +420,23 @@ function RentalForm({
                 <Field label="Véhicule">
                     <select value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} required>
                         <option value="">Choisir un véhicule…</option>
-                        {sortedVehicles.map((v) => (
-                            <option key={v.id} value={v.id}>
-                                {[v.plate ? plateForDisplay(v.plate) : "", v.brand, v.model].filter(Boolean).join(" · ")}
-                                {openIds.has(v.id) && v.id !== rental?.vehicleId ? " (en location)" : ""}
-                            </option>
-                        ))}
+                        {sortedVehicles.map((v) => {
+                            // The status the app shows for the car: Libre and Rendu are free.
+                            const { status } = vehicleStatus(byVehicle.get(v.id));
+                            return (
+                                <option key={v.id} value={v.id}>
+                                    {[v.plate ? plateForDisplay(v.plate) : "", v.brand, v.model].filter(Boolean).join(" · ")}
+                                    {` (${STATUS_LABELS[status] ?? status})`}
+                                </option>
+                            );
+                        })}
                     </select>
                 </Field>
                 {conflicts.length > 0 ? (
                     <Notice tone="warn">
-                        Ce véhicule a déjà une location non rendue ({conflicts.map((c) => c.clientName).join(", ")}).
-                        Marquez-la rendue avant d'en créer une autre.
+                        Ce véhicule a déjà {conflicts.length === 1 ? "une location non rendue" : `${conflicts.length} locations non rendues`}{" "}
+                        ({conflicts.map((c) => c.clientName || "client sans nom").join(", ")}). Il ne devrait y en avoir
+                        qu'une : marquez-la rendue d'abord, ou enregistrez quand même.
                     </Notice>
                 ) : null}
                 <Field label="Client">
@@ -439,7 +473,7 @@ function RentalForm({
                         Annuler
                     </button>
                     <button type="submit" className="button primary" disabled={busy}>
-                        {busy ? "Enregistrement…" : "Enregistrer"}
+                        {busy ? "Enregistrement…" : conflicts.length > 0 ? "Enregistrer quand même" : "Enregistrer"}
                     </button>
                 </div>
             </form>

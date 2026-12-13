@@ -20,8 +20,8 @@
     "noUncheckedSideEffectImports": true,
 
     "paths": {
-      "@shared/*": ["../shared/*"]
+      "@shared/*": ["./shared/*"]
     }
   },
-  "include": ["src", "../shared"]
+  "include": ["src", "shared"]
 }

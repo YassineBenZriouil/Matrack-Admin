@@ -1,4 +1,4 @@
-import { type ComponentType, useEffect, useState } from "react";
+import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 
 import { useAdmin, useAuth } from "../lib/auth";
@@ -15,6 +15,7 @@ import {
     IconUsers,
 } from "./icons";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { lockScroll } from "./ui";
 
 type Page = { to: string; label: string; Icon: ComponentType<{ size?: number }>; end?: boolean };
 
@@ -40,6 +41,9 @@ export function Layout() {
     const { pathname } = useLocation();
     const [sheetOpen, setSheetOpen] = useState(false);
     const [sheetPath, setSheetPath] = useState(pathname);
+    const mainRef = useRef<HTMLElement>(null);
+    const sheetRef = useRef<HTMLDivElement>(null);
+    const moreRef = useRef<HTMLButtonElement>(null);
 
     // Navigating closes the More sheet (state adjusted during render, not in an effect).
     if (sheetPath !== pathname) {
@@ -47,14 +51,37 @@ export function Layout() {
         setSheetOpen(false);
     }
 
+    // A new page starts at the top, and its name is the tab title.
+    useEffect(() => {
+        window.scrollTo(0, 0);
+        const page = PAGES.find((p) => (p.end ? pathname === p.to : pathname.startsWith(p.to)));
+        document.title = page ? `${page.label} · Mattrak` : "Mattrak · Administration";
+    }, [pathname]);
+
+    /** Close the More sheet; Escape, the scrim and Plus give focus back to Plus. */
+    const closeSheet = useCallback((refocus: boolean) => {
+        setSheetOpen(false);
+        if (refocus) moreRef.current?.focus();
+    }, []);
+
+    // While the More sheet is open, focus moves into it and the page behind is
+    // inert and does not scroll (the tab bar stays usable, as in YBZ).
     useEffect(() => {
         if (!sheetOpen) return;
+        const main = mainRef.current;
+        const unlock = lockScroll();
+        main?.setAttribute("inert", "");
+        sheetRef.current?.querySelector<HTMLElement>("a[href], button")?.focus();
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") setSheetOpen(false);
+            if (e.key === "Escape") closeSheet(true);
         };
         window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, [sheetOpen]);
+        return () => {
+            window.removeEventListener("keydown", onKey);
+            main?.removeAttribute("inert");
+            unlock();
+        };
+    }, [sheetOpen, closeSheet]);
 
     const countLabel = count > 0 ? `${count} ouverts` : undefined;
     const moreActive = PAGES.slice(TAB_COUNT).some((p) => pathname.startsWith(p.to));
@@ -95,7 +122,7 @@ export function Layout() {
                 </div>
             </aside>
 
-            <main className="content">
+            <main className="content" ref={mainRef}>
                 <Outlet />
             </main>
 
@@ -112,11 +139,13 @@ export function Layout() {
                     </NavLink>
                 ))}
                 <button
+                    ref={moreRef}
                     type="button"
                     className={moreActive || sheetOpen ? "tab-item active" : "tab-item"}
+                    aria-haspopup="dialog"
                     aria-expanded={sheetOpen}
                     aria-controls="more-sheet"
-                    onClick={() => setSheetOpen((o) => !o)}
+                    onClick={() => (sheetOpen ? closeSheet(true) : setSheetOpen(true))}
                 >
                     <IconMore size={20} />
                     <span>Plus</span>
@@ -126,9 +155,9 @@ export function Layout() {
             <div
                 className="sheet-layer"
                 hidden={!sheetOpen}
-                onMouseDown={(e) => e.target === e.currentTarget && setSheetOpen(false)}
+                onMouseDown={(e) => e.target === e.currentTarget && closeSheet(true)}
             >
-                <div className="sheet" id="more-sheet" role="dialog" aria-modal="true" aria-label="Plus">
+                <div className="sheet" id="more-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="Plus">
                     <div className="sheet-grabber" />
                     <nav className="nav" aria-label="Autres sections">
                         {PAGES.slice(TAB_COUNT).map(({ to, label, Icon }) => (

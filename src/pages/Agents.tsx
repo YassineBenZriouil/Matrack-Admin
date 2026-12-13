@@ -1,10 +1,11 @@
 import { type FormEvent, useMemo, useState } from "react";
 
 import type { Role } from "@shared/model";
-import { Field, Modal, Notice, PageHeader, TableState } from "../components/ui";
+import { Field, Modal, Notice, PageHeader, TableState, useConfirm } from "../components/ui";
 import { useAdmin } from "../lib/auth";
 import { formatDate } from "../lib/dates";
 import { errorMessage } from "../lib/errors";
+import { quote } from "../lib/text";
 import {
     createAgent,
     fullName,
@@ -21,12 +22,27 @@ import {
 
 const ROLE_LABELS: Record<Role, string> = { admin: "Administrateur", agent: "Agent" };
 
+function isRole(role: unknown): role is Role {
+    return role === "admin" || role === "agent";
+}
+
+/**
+ * The account state as the app and the rules read it: only `active: true`
+ * signs in. A profile written before the field existed has no `active` at
+ * all; it is not "désactivé" by an admin, it was never activated.
+ */
+function accountState(u: UserDoc): "active" | "disabled" | "legacy" {
+    if (u.active === true) return "active";
+    return u.active === false ? "disabled" : "legacy";
+}
+
 export function Agents() {
     const { user } = useAdmin();
     const users = useLive<UserDoc>(usersQuery);
     const [creating, setCreating] = useState(false);
     const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
     const [busyUid, setBusyUid] = useState<string | null>(null);
+    const [confirmDialog, confirm] = useConfirm();
 
     const sorted = useMemo(
         () =>
@@ -49,11 +65,37 @@ export function Agents() {
         }
     };
 
+    const changeRole = async (u: UserDoc, role: Role) => {
+        if (role === u.role) return;
+        if (role === "admin") {
+            const ok = await confirm({
+                title: "Donner les droits d'administrateur",
+                body: `Donner les droits d'administrateur à ${fullName(u) || u.email || "ce compte"} ?`,
+                detail:
+                    "Ce compte pourra gérer les agents, les véhicules, les locations et les signalements depuis ce panneau. Vous pourrez lui retirer ces droits plus tard.",
+                action: "Donner les droits",
+            });
+            if (!ok) return;
+        }
+        void run(u.id, () => setUserRole(u.id, role), `Rôle mis à jour : ${ROLE_LABELS[role]}.`);
+    };
+
+    const reset = async (u: UserDoc) => {
+        const ok = await confirm({
+            title: "Réinitialiser le mot de passe",
+            body: `Envoyer à ${u.email} un e-mail pour choisir un nouveau mot de passe ?`,
+            detail: "Le mot de passe actuel reste valable tant que le lien de l'e-mail n'a pas été utilisé.",
+            action: "Envoyer l'e-mail",
+        });
+        if (!ok) return;
+        void run(u.id, () => sendReset(u.email), `E-mail de réinitialisation envoyé à ${u.email}.`);
+    };
+
     return (
         <>
             <PageHeader
                 title="Agents"
-                subtitle="Comptes qui peuvent se connecter à l'application mobile. Un compte désactivé ne peut plus l'utiliser."
+                subtitle="Comptes qui peuvent se connecter à l'application mobile. Seul un compte actif peut l'utiliser."
                 actions={
                     <button type="button" className="button primary" onClick={() => setCreating(true)}>
                         Nouvel agent
@@ -83,38 +125,42 @@ export function Agents() {
                         {sorted.map((u) => {
                             const self = u.id === user.uid;
                             const busy = busyUid === u.id;
+                            const state = accountState(u);
+                            const name = fullName(u);
                             return (
-                                <tr key={u.id} className={u.active ? "" : "row-muted"}>
+                                <tr key={u.id} className={state === "active" ? "" : "row-muted"}>
                                     <td>
-                                        {fullName(u) || "—"}
+                                        {name || "—"}
                                         {self ? <span className="muted small"> (vous)</span> : null}
                                     </td>
                                     <td>{u.email || "—"}</td>
                                     <td>
                                         <select
-                                            value={u.role}
+                                            value={isRole(u.role) ? u.role : ""}
                                             disabled={self || busy}
+                                            aria-label={`Rôle de ${name || u.email || "ce compte"}`}
                                             title={self ? "Vous ne pouvez pas changer votre propre rôle." : undefined}
                                             onChange={(e) => {
-                                                const role = e.target.value as Role;
-                                                if (
-                                                    role === "admin" &&
-                                                    !window.confirm(
-                                                        `Donner les droits d'administrateur à ${u.email} ? Il pourra gérer les comptes, véhicules et locations.`
-                                                    )
-                                                )
-                                                    return;
-                                                void run(u.id, () => setUserRole(u.id, role), "Rôle mis à jour.");
+                                                const role = e.target.value;
+                                                if (isRole(role)) void changeRole(u, role);
                                             }}
                                         >
+                                            {!isRole(u.role) ? (
+                                                <option value="" disabled>
+                                                    {u.role ? `${String(u.role)} (inconnu)` : "Sans rôle"}
+                                                </option>
+                                            ) : null}
                                             <option value="agent">{ROLE_LABELS.agent}</option>
                                             <option value="admin">{ROLE_LABELS.admin}</option>
                                         </select>
                                     </td>
                                     <td>
-                                        <span className={u.active ? "chip" : "chip chip-muted"}>
-                                            {u.active ? "Actif" : "Désactivé"}
+                                        <span className={state === "active" ? "chip" : "chip chip-muted"}>
+                                            {state === "active" ? "Actif" : state === "disabled" ? "Désactivé" : "Inactif"}
                                         </span>
+                                        {state === "legacy" ? (
+                                            <div className="small muted">Ancienne fiche, à activer</div>
+                                        ) : null}
                                     </td>
                                     <td>{formatDate(u.createdAt)}</td>
                                     <td className="actions-col">
@@ -127,21 +173,23 @@ export function Agents() {
                                                 onClick={() =>
                                                     void run(
                                                         u.id,
-                                                        () => setUserActive(u.id, !u.active),
-                                                        u.active ? "Compte désactivé." : "Compte réactivé."
+                                                        () => setUserActive(u.id, state !== "active"),
+                                                        state === "active"
+                                                            ? "Compte désactivé."
+                                                            : state === "disabled"
+                                                              ? "Compte réactivé."
+                                                              : "Compte activé."
                                                     )
                                                 }
                                             >
-                                                {u.active ? "Désactiver" : "Réactiver"}
+                                                {state === "active" ? "Désactiver" : state === "disabled" ? "Réactiver" : "Activer"}
                                             </button>
                                             <button
                                                 type="button"
                                                 className="button small"
                                                 disabled={busy || !u.email}
-                                                onClick={() => {
-                                                    if (!window.confirm(`Envoyer un e-mail de réinitialisation du mot de passe à ${u.email} ?`)) return;
-                                                    void run(u.id, () => sendReset(u.email), `E-mail de réinitialisation envoyé à ${u.email}.`);
-                                                }}
+                                                title={!u.email ? "Ce compte n'a pas d'adresse e-mail." : undefined}
+                                                onClick={() => void reset(u)}
                                             >
                                                 Réinitialiser le mot de passe
                                             </button>
@@ -156,7 +204,7 @@ export function Agents() {
                     loading={users.loading}
                     error={users.error}
                     empty={sorted.length === 0}
-                    emptyText="Aucun compte."
+                    emptyText={`Aucun compte. Créez le premier agent avec ${quote("Nouvel agent")}.`}
                 />
             </div>
 
@@ -167,11 +215,12 @@ export function Agents() {
                         setCreating(false);
                         setMessage({
                             tone: "ok",
-                            text: `Agent ${email} créé. Communiquez-lui son mot de passe temporaire ; il pourra le changer via « Réinitialiser le mot de passe ».`,
+                            text: `Agent ${email} créé. Communiquez-lui son mot de passe temporaire. Pour qu'il en choisisse un autre, envoyez-lui l'e-mail ${quote("Réinitialiser le mot de passe")} depuis cette page.`,
                         });
                     }}
                 />
             ) : null}
+            {confirmDialog}
         </>
     );
 }

@@ -118,6 +118,13 @@ export const IconSearch = make(
 
 export const IconPlus = make(<path d="M12 5v14M5 12h14" />);
 
+export const IconTrash = make(
+    <>
+        <path d="M4.5 7h15M9.5 7V4.8a.8.8 0 0 1 .8-.8h3.4a.8.8 0 0 1 .8.8V7" />
+        <path d="M6.5 7l.9 12.1a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9L17.5 7M10 11v6M14 11v6" />
+    </>
+);
+
 export const IconAlert = make(
     <>
         <circle cx="12" cy="12" r="8.5" />

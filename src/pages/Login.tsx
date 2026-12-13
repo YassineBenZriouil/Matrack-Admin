@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Navigate } from "react-router";
 
 import { plateForDisplay } from "@shared/model";
@@ -15,6 +15,10 @@ export function Login() {
     const [password, setPassword] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        document.title = "Connexion · Mattrak";
+    }, []);
 
     if (state.status === "admin") return <Navigate to="/" replace />;
 
