@@ -89,6 +89,18 @@ const PATHS = {
       <path d="M2.5 8.5h19M6 6.25h.01M9 6.25h.01" />
     </>
   ),
+  download: (
+    <>
+      <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5" />
+      <path d="M4.5 15.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
   arrowUpRight: <path d="M7 17 17 7M8.5 7H17v8.5" />,
   arrowDown: <path d="M12 5v14m0 0-5-5m5 5 5-5" />,
   arrowRight: <path d="M5 12h14m0 0-5-5m5 5-5 5" />,

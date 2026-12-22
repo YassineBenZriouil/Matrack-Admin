@@ -779,6 +779,143 @@ h3 {
   font-size: var(--ybz-type-caption-size);
 }
 
+/* Get the app: one card per platform, the visitor's own first and marked. */
+
+.dl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ybz-space-4);
+  margin-top: var(--ybz-space-12);
+}
+
+.dl-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ybz-space-6);
+}
+
+.dl-mine {
+  border-color: var(--ybz-color-border-input);
+}
+
+.dl-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ybz-space-3);
+}
+
+.dl-badge {
+  margin-left: auto;
+  padding: var(--ybz-space-half) var(--ybz-space-3);
+  border: var(--ybz-border-width-hairline) solid var(--ybz-color-border-input);
+  border-radius: var(--ybz-radius-pill);
+  color: var(--ybz-color-text-secondary);
+  font-size: var(--ybz-type-caption-size);
+  font-weight: var(--ybz-font-weight-medium);
+  white-space: nowrap;
+}
+
+/* The button and the file under it, with the QR code at the end of the row on computers. The
+ * button never shrinks: when the row is too narrow, the QR code wraps under it. */
+.dl-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ybz-space-4) var(--ybz-space-6);
+}
+
+.dl-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.dl-button .meta {
+  margin-top: var(--ybz-space-2);
+}
+
+.dl-qr {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ybz-space-2);
+}
+
+.dl-qr figcaption {
+  max-width: var(--mt-qr-size);
+  color: var(--ybz-color-text-muted);
+  font-size: var(--ybz-type-caption-size);
+  line-height: 1.45;
+  text-align: center;
+}
+
+.qr {
+  display: block;
+  width: var(--mt-qr-size);
+  height: var(--mt-qr-size);
+  border: var(--ybz-border-width-hairline) solid var(--ybz-color-border-subtle);
+  border-radius: var(--ybz-radius-chip);
+}
+
+.qr-ground {
+  fill: var(--mt-qr-ground);
+}
+
+.qr-ink {
+  fill: var(--mt-qr-ink);
+}
+
+/* No build to offer: a quiet line where the button would be, never a dead link. */
+.dl-pending {
+  display: flex;
+  align-items: center;
+  gap: var(--ybz-space-2);
+  min-height: var(--ybz-size-touch-target);
+  padding: 0 var(--ybz-space-4);
+  background: var(--ybz-color-bg-recessed);
+  border: var(--ybz-border-width-hairline) solid var(--ybz-color-border-subtle);
+  border-radius: var(--ybz-radius-control);
+  color: var(--ybz-color-text-muted);
+  font-size: var(--ybz-type-value-size);
+}
+
+.dl-steps {
+  padding-top: var(--ybz-space-6);
+  border-top: var(--ybz-border-width-hairline) solid var(--ybz-divider-color);
+}
+
+.dl-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ybz-space-4);
+}
+
+.dl-steps li + li {
+  margin-top: var(--ybz-space-5);
+}
+
+.dl-steps strong {
+  font-size: var(--ybz-type-value-size);
+  font-weight: var(--ybz-font-weight-semibold);
+}
+
+.dl-steps p {
+  margin-top: var(--ybz-space-1);
+  color: var(--ybz-color-text-muted);
+  font-size: var(--ybz-type-value-size);
+  line-height: 1.55;
+}
+
+.dl-steps a {
+  color: var(--ybz-color-text-primary);
+}
+
+.dl-updated {
+  margin-top: var(--ybz-space-6);
+}
+
 /* Statuses */
 
 .status-group + .status-group {
@@ -1107,6 +1244,10 @@ h3 {
     gap: var(--ybz-space-8);
   }
 
+  .dl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .phones {
     gap: var(--ybz-space-10) var(--ybz-space-6);
   }
@@ -1165,7 +1306,8 @@ h3 {
   .demos,
   .points,
   .admin-shot,
-  .access-grid {
+  .access-grid,
+  .dl-grid {
     margin-top: var(--ybz-space-8);
   }
 
@@ -1221,6 +1363,23 @@ h3 {
 
   .admin-card .btn {
     width: 100%;
+  }
+
+  .dl-card {
+    gap: var(--ybz-space-5);
+  }
+
+  .dl-action,
+  .dl-button {
+    align-items: stretch;
+  }
+
+  .dl-action {
+    flex-direction: column;
+  }
+
+  .dl-steps {
+    padding-top: var(--ybz-space-5);
   }
 
   .plate-lg {

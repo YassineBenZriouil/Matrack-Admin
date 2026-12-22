@@ -3,8 +3,9 @@
 // arrays, for the same reason; their order, icons, plates and links stay in
 // src/landing/content.ts and src/landing/media.ts.
 //
-// The page rules (src/landing/content.ts) apply to both languages: no repository link, no
-// download button or store badge, and never a claim that Mattrak works out lateness.
+// The page rules (src/landing/content.ts) apply to both languages: no repository link, no store
+// badge, download links from src/landing/downloads.ts only, and never a claim that Mattrak works
+// out lateness.
 // French spacing: a no-break space (\u00a0) before a colon, a narrow one (\u202f) before ? ! ;
 import { STATUS_LABELS, type BadgeStatus } from '../landing/model';
 import { getLang, type Lang, setLang, useLang } from './core';
@@ -33,6 +34,7 @@ const en = {
     sections: 'Sections',
     nav: {
       how: 'How it works',
+      download: 'Get the app',
       statuses: 'Statuses',
       reading: 'Reading',
       admin: 'Admin',
@@ -54,6 +56,7 @@ const en = {
       version: (v: string) => `Version ${v}`,
     },
     how: 'See how it works',
+    download: 'Get the app',
     sampleTitle: 'Scan result',
     sampleRows: {
       vehicle: { term: 'Vehicle', value: 'Renault Clio · Grey · 2021' },
@@ -129,6 +132,58 @@ const en = {
       alt: 'The overview of the Mattrak admin dashboard: the counts, past due dates and the latest reports, with the navigation on the left.',
     },
   } satisfies Record<string, ShotText>,
+  download: {
+    label: 'Get the app',
+    title: 'Install it on your phone.',
+    lede: 'Mattrak isn’t on the stores: download it here, then sign in with the email and password your administrator created. There’s no sign-up.',
+    yourPhone: 'Your phone',
+    notYet: 'Not available yet.',
+    size: (mb: string) => `${mb}\u00a0MB`,
+    updated: (date: string) => `Updated ${date}`,
+    qrNote: 'Or scan it with your phone.',
+    qrLabel: (file: string) => `QR code of the ${file} download link`,
+    android: {
+      title: 'Android',
+      button: 'Download for Android (APK)',
+      steps: {
+        open: {
+          title: 'Open this page on the phone',
+          body: 'Tap Download for Android. The APK file downloads to the phone.',
+        },
+        allow: {
+          title: 'Allow the install',
+          body: 'If Android asks, allow your browser to install unknown apps, then go back.',
+        },
+        install: {
+          title: 'Install',
+          body: 'Open the downloaded file and tap Install. If Play Protect warns you, choose to install anyway.',
+        },
+      } satisfies Record<string, Text>,
+    },
+    ios: {
+      title: 'iPhone',
+      button: 'Download for iPhone (IPA)',
+      steps: {
+        // The two tool names are links (content.ts SIDELOAD_TOOLS), placed between these parts.
+        sideload: {
+          title: 'Load it from a computer',
+          body: {
+            before: 'On a Mac or PC, install ',
+            or: ' or ',
+            after: ' and sign in with your own Apple ID, then load the IPA with it.',
+          },
+        },
+        devMode: {
+          title: 'Turn on Developer Mode',
+          body: 'On iOS 16 or later: Settings → Privacy & Security → Developer Mode, then restart. If iOS asks, trust your Apple ID in Settings → General → VPN & Device Management.',
+        },
+        refresh: {
+          title: 'Refresh it every 7\u00a0days',
+          body: 'With a free Apple ID, the app stops opening after 7\u00a0days: refresh it in AltStore, or load it again with Sideloadly.',
+        },
+      },
+    },
+  },
   statuses: {
     label: 'Statuses',
     title: 'One word, set by hand.',
@@ -257,14 +312,14 @@ const en = {
   access: {
     label: 'Access',
     title: 'Provided by the company to its agents.',
-    lede: 'Mattrak isn’t on the stores. The company provides the app to its agents, and the administrator creates each account.',
+    lede: 'Mattrak isn’t on the stores. Agents download the app from this page, and the administrator creates each account.',
     forAgents: 'For agents',
     forAdmin: 'For the administrator',
     adminCard: 'Agents, vehicles, rentals and reports are all managed from the browser.',
     steps: {
       receiveApp: {
         title: 'Get the app',
-        body: 'The company provides it to its agents, on iPhone or Android.',
+        body: 'Download it from this page, for iPhone or Android.',
       },
       receiveLogin: {
         title: 'Get your login',
@@ -297,6 +352,7 @@ const fr: LandingDict = {
     sections: 'Sections',
     nav: {
       how: 'Fonctionnement',
+      download: 'Télécharger',
       statuses: 'Statuts',
       reading: 'Lecture',
       admin: 'Administration',
@@ -319,6 +375,7 @@ const fr: LandingDict = {
       version: (v) => `Version ${v}`,
     },
     how: 'Voir comment ça marche',
+    download: 'Télécharger l’app',
     sampleTitle: 'Résultat du scan',
     sampleRows: {
       vehicle: { term: 'Véhicule', value: 'Renault Clio · Gris · 2021' },
@@ -392,6 +449,57 @@ const fr: LandingDict = {
       title: 'Espace administrateur',
       caption: 'L’aperçu : les échéances dépassées et les derniers signalements.',
       alt: 'L’aperçu de l’espace administrateur de Mattrak : les compteurs, les échéances dépassées et les derniers signalements, avec la navigation à gauche.',
+    },
+  },
+  download: {
+    label: 'Télécharger l’app',
+    title: 'Installez-la sur votre téléphone.',
+    lede: 'Mattrak n’est pas sur les stores\u00a0: téléchargez-la ici, puis connectez-vous avec l’email et le mot de passe créés par votre administrateur. Il n’y a pas d’inscription.',
+    yourPhone: 'Votre téléphone',
+    notYet: 'Pas encore disponible.',
+    size: (mb) => `${mb}\u00a0Mo`,
+    updated: (date) => `Mise à jour le ${date}`,
+    qrNote: 'Ou scannez-le avec votre téléphone.',
+    qrLabel: (file) => `Code QR du lien de téléchargement de ${file}`,
+    android: {
+      title: 'Android',
+      button: 'Télécharger pour Android (APK)',
+      steps: {
+        open: {
+          title: 'Ouvrir cette page sur le téléphone',
+          body: 'Touchez Télécharger pour Android. Le fichier APK se télécharge sur le téléphone.',
+        },
+        allow: {
+          title: 'Autoriser l’installation',
+          body: 'Si Android le demande, autorisez votre navigateur à installer des applis inconnues, puis revenez.',
+        },
+        install: {
+          title: 'Installer',
+          body: 'Ouvrez le fichier téléchargé et touchez Installer. Si Play Protect vous avertit, choisissez d’installer quand même.',
+        },
+      },
+    },
+    ios: {
+      title: 'iPhone',
+      button: 'Télécharger pour iPhone (IPA)',
+      steps: {
+        sideload: {
+          title: 'L’installer depuis un ordinateur',
+          body: {
+            before: 'Sur un Mac ou un PC, installez ',
+            or: ' ou ',
+            after: ' et connectez-vous avec votre propre identifiant Apple, puis chargez l’IPA avec cet outil.',
+          },
+        },
+        devMode: {
+          title: 'Activer le mode développeur',
+          body: 'Sur iOS 16 ou plus récent\u00a0: Réglages → Confidentialité et sécurité → Mode développeur, puis redémarrez. Si iOS le demande, faites confiance à votre identifiant Apple dans Réglages → Général → VPN et gestion de l’appareil.',
+        },
+        refresh: {
+          title: 'L’actualiser tous les 7\u00a0jours',
+          body: 'Avec un identifiant Apple gratuit, l’app ne s’ouvre plus après 7\u00a0jours\u00a0: actualisez-la dans AltStore, ou chargez-la à nouveau avec Sideloadly.',
+        },
+      },
     },
   },
   statuses: {
@@ -522,14 +630,14 @@ const fr: LandingDict = {
   access: {
     label: 'Accès',
     title: 'Fournie par l’entreprise à ses agents.',
-    lede: 'Mattrak n’est pas sur les stores. L’entreprise fournit l’application à ses agents, et l’administrateur crée chaque compte.',
+    lede: 'Mattrak n’est pas sur les stores. Les agents téléchargent l’application sur cette page, et l’administrateur crée chaque compte.',
     forAgents: 'Pour les agents',
     forAdmin: 'Pour l’administrateur',
     adminCard: 'Les agents, les véhicules, les locations et les signalements se gèrent depuis le navigateur.',
     steps: {
       receiveApp: {
         title: 'Recevoir l’application',
-        body: 'L’entreprise la fournit à ses agents, sur iPhone ou Android.',
+        body: 'Téléchargez-la sur cette page, pour iPhone ou Android.',
       },
       receiveLogin: {
         title: 'Recevoir ses identifiants',

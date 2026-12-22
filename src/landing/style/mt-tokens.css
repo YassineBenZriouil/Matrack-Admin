@@ -44,6 +44,12 @@
   --mt-type-plate-sm: 0.9rem;
   --mt-plate-tracking: 0.08em;
 
+  /* Download QR codes (Get the app, on computers): black modules on a white ground in both
+   * themes, like the plates, so every phone camera reads them. */
+  --mt-qr-ground: #ffffff;
+  --mt-qr-ink: #000000;
+  --mt-qr-size: 120px;
+
   /* Status tones: the one documented exception to "black, white and greys only", decided by
    * the product owner. Values copied from the Matrack admin (admin/src/style/mt-tokens.css):
    * Actif green, Échéance orange, Retard red, Rendu / Libre / Inconnu grey, Signalé orange.

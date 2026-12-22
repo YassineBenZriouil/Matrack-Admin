@@ -1,26 +1,33 @@
 import { useEffect, type ReactNode } from 'react';
+import { formatNumber, localeOf, type Lang } from '../i18n/core';
 import { useI18n } from '../i18n/landing';
 import BrandMark from './components/BrandMark';
 import Icon, { type IconName } from './components/Icon';
 import Plate from './components/Plate';
+import QrCode from './components/QrCode';
 import { DesktopShot, PhoneShot } from './components/Shot';
 import LanguageSwitch from './components/LanguageSwitch';
 import StatusPill from './components/StatusPill';
 import ThemeSwitch from './components/ThemeSwitch';
 import { ThemeContext, useThemeState } from './theme';
 import { ADMIN_SHOT, ANY_READY, PHONE_SHOTS } from './media';
+import { DOWNLOADS, type Download } from './downloads';
+import { PLATFORM } from './platform';
 import {
   ACCESS_STEPS,
   ADMIN_PAGES,
   ADMIN_URL,
+  ANDROID_STEPS,
   APP_VERSION,
   AUTHOR_URL,
   FACTS,
   HERO_SAMPLE,
+  IOS_STEPS,
   READING_POINTS,
   SAME_DIGITS,
   SAME_KEY_PLATES,
   SECURITY_POINTS,
+  SIDELOAD_TOOLS,
   STATUS_GROUPS,
   STEPS,
 } from './content';
@@ -28,6 +35,7 @@ import {
 // Section anchors stay as they are in every language; only the labels change.
 const NAV = [
   { href: '#fonctionnement', label: 'how' },
+  { href: '#telechargement', label: 'download' },
   { href: '#statuts', label: 'statuses' },
   { href: '#lecture', label: 'reading' },
   { href: '#administration', label: 'admin' },
@@ -59,8 +67,8 @@ function Header() {
   );
 }
 
-// The page's one action: the admin panel. Agents get the app from the company, so there is no
-// download anywhere.
+// The admin panel, for the company's administrators. Agents get the app from the "Get the app"
+// section (GetTheApp below), whose links live in downloads.ts only.
 function AdminButton() {
   const { t } = useI18n();
   return (
@@ -131,6 +139,10 @@ function Hero() {
           <p className="lede">{t.hero.lede}</p>
           <div className="actions">
             <AdminButton />
+            <a className="btn btn-ghost" href="#telechargement">
+              <Icon name="download" size={16} />
+              {t.hero.download}
+            </a>
             <a className="btn btn-ghost" href="#fonctionnement">
               <Icon name="arrowDown" size={16} />
               {t.hero.how}
@@ -189,6 +201,148 @@ function Screens() {
           ))}
         </div>
         {ANY_READY ? <p className="sample-note">{t.screens.sampleData}</p> : null}
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------ get the app */
+
+// Agents download the app here: one card per platform, each with its install steps. The links
+// are in downloads.ts only, and a card whose link is null says "Not available yet" instead of
+// drawing a button, so the page never shows a dead link. The visitor's own platform comes first
+// and is marked; on a computer each button gets a QR code that opens the same link on the phone.
+type Os = 'android' | 'ios';
+
+const OS_ORDER: Os[] = PLATFORM === 'ios' ? ['ios', 'android'] : ['android', 'ios'];
+const ANY_DOWNLOAD = DOWNLOADS.android.url !== null || DOWNLOADS.ios.url !== null;
+
+/** downloads.ts `updated` (YYYY-MM-DD) as a day in the page's language, or null if malformed. */
+function formatDay(lang: Lang, ymd: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!m) return null;
+  const day = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (Number.isNaN(day.getTime())) return null;
+  return new Intl.DateTimeFormat(localeOf(lang), { day: 'numeric', month: 'long', year: 'numeric' }).format(day);
+}
+
+function DownloadAction({ os, item }: { os: Os; item: Download }) {
+  const { t, lang } = useI18n();
+  if (!item.url) {
+    return (
+      <p className="dl-pending">
+        <Icon name="clock" size={16} />
+        <span>{t.download.notYet}</span>
+      </p>
+    );
+  }
+  const details = [item.file];
+  if (item.size !== undefined) details.push(t.download.size(formatNumber(lang, item.size)));
+  // On the visitor's own phone (and on a computer, for both) the button is the section's action.
+  const primary = PLATFORM === os || PLATFORM === 'desktop';
+  return (
+    <div className="dl-action">
+      <div className="dl-button">
+        <a className={primary ? 'btn btn-primary' : 'btn btn-ghost'} href={item.url} download={item.file}>
+          <Icon name="download" size={16} />
+          {t.download[os].button}
+        </a>
+        <p className="meta">{details.join(' · ')}</p>
+      </div>
+      {PLATFORM === 'desktop' ? (
+        <figure className="dl-qr">
+          <QrCode value={item.url} label={t.download.qrLabel(item.file)} />
+          <figcaption>{t.download.qrNote}</figcaption>
+        </figure>
+      ) : null}
+    </div>
+  );
+}
+
+function InstallSteps({ items }: { items: { key: string; title: string; body: ReactNode }[] }) {
+  return (
+    <ol className="dl-steps">
+      {items.map((s, i) => (
+        <li key={s.key}>
+          <span className="num" aria-hidden="true">
+            {i + 1}
+          </span>
+          <div>
+            <strong>{s.title}</strong>
+            <p>{s.body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function AndroidSteps() {
+  const { t } = useI18n();
+  const steps = t.download.android.steps;
+  return <InstallSteps items={ANDROID_STEPS.map((key) => ({ key, ...steps[key] }))} />;
+}
+
+function IosSteps() {
+  const { t } = useI18n();
+  const steps = t.download.ios.steps;
+  const { altstore, sideloadly } = SIDELOAD_TOOLS;
+  return (
+    <InstallSteps
+      items={IOS_STEPS.map((key) =>
+        key === 'sideload'
+          ? {
+              key,
+              title: steps.sideload.title,
+              body: (
+                <>
+                  {steps.sideload.body.before}
+                  <a href={altstore.url}>{altstore.name}</a>
+                  {steps.sideload.body.or}
+                  <a href={sideloadly.url}>{sideloadly.name}</a>
+                  {steps.sideload.body.after}
+                </>
+              ),
+            }
+          : { key, ...steps[key] },
+      )}
+    />
+  );
+}
+
+function DownloadCard({ os }: { os: Os }) {
+  const { t } = useI18n();
+  const mine = PLATFORM === os;
+  return (
+    <article className={mine ? 'card dl-card dl-mine' : 'card dl-card'} aria-labelledby={`dl-${os}-title`}>
+      <div className="dl-head">
+        <span className="card-icon">
+          <Icon name="phone" />
+        </span>
+        <h3 id={`dl-${os}-title`}>{t.download[os].title}</h3>
+        {mine ? <span className="dl-badge">{t.download.yourPhone}</span> : null}
+      </div>
+      <DownloadAction os={os} item={DOWNLOADS[os]} />
+      {os === 'android' ? <AndroidSteps /> : <IosSteps />}
+    </article>
+  );
+}
+
+function GetTheApp() {
+  const { t, lang } = useI18n();
+  const day = ANY_DOWNLOAD ? formatDay(lang, DOWNLOADS.updated) : null;
+  return (
+    <section className="block" id="telechargement" aria-labelledby="download-title">
+      <div className="wrap">
+        <SectionHead id="download-title" label={t.download.label} title={t.download.title}>
+          {t.download.lede}
+        </SectionHead>
+        <div className="dl-grid">
+          {OS_ORDER.map((os) => (
+            <DownloadCard key={os} os={os} />
+          ))}
+        </div>
+        {day ? <p className="meta dl-updated">{t.download.updated(day)}</p> : null}
       </div>
     </section>
   );
@@ -425,6 +579,7 @@ export default function App() {
         <Hero />
         <HowItWorks />
         <Screens />
+        <GetTheApp />
         <Statuses />
         <Reading />
         <Admin />

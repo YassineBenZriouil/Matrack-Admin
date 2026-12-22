@@ -59,6 +59,13 @@ VITE_DEMO=1 npm run dev   # demo mode (or ?demo=1 in the URL, dev server only)
 - **The switch:** an `EN | FR` segmented control in the landing header (`src/landing/components/LanguageSwitch.tsx`), and in the admin login's top bar, the sidebar footer (its own row under the theme switch) and the More sheet (`src/components/LanguageSwitch.tsx`).
 - **Writing text:** add the key to `en` and `fr` together. Keep French typography in `fr`: `\u00a0` before a colon on the landing page, `\u202f` before `?` and `!`. `index.html` holds the English title and meta tags (for crawlers); each app sets `document.title` in the current language. Password-reset e-mails go out in the admin's language (`auth.languageCode`).
 
+## Landing page: Get the app (`#telechargement`)
+
+- **What it is:** `GetTheApp` in `src/landing/App.tsx`, one card per platform for the field-agent app: an Android APK and an iPhone IPA, each with its install steps. The order of the steps and the two iPhone tool links are in `src/landing/content.ts` (`ANDROID_STEPS`, `IOS_STEPS`, `SIDELOAD_TOOLS`); the text is `t.download` in `src/i18n/landing.ts`. The header nav and the hero's "Get the app" button link to it. The admin button stays the page's primary action.
+- **The links live only in `src/landing/downloads.ts`** (`DOWNLOADS`): `android` and `ios`, each `{ url: string | null, file, size?: number (MB) }`, plus `updated` (YYYY-MM-DD, shown while a url is set). A `null` url draws no button and no QR code, only "Not available yet". Never leave a dead or placeholder link there.
+- **expo.dev links expire.** The files are EAS builds of Matrack-Mobile; use the direct artifact URL (`https://expo.dev/artifacts/eas/…`), not the build page. They last about 14 days for Android and about 30 days for iOS: make a new build, paste the new URL, update `size` and `updated`, then rebuild and deploy, or set the url back to `null`.
+- **iPhone:** a one-tap install link would need the paid Apple Developer Program, so the card is a sideload guide: AltStore or Sideloadly with the agent's own free Apple ID, Developer Mode on iOS 16+, and a refresh every 7 days.
+- **Platform:** `src/landing/platform.ts` reads the user agent once. On a phone, its card comes first with a "Your phone" badge and the primary button. On a computer, each button gets a QR code of the same link (`src/landing/components/QrCode.tsx`): encoded locally by `uqr`, drawn as an `<svg>` with no network request and no inline style, black on white in both themes (`--mt-qr-*` in `src/landing/style/mt-tokens.css`).
 
 ## UI
 

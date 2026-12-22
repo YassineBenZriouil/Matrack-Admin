@@ -3,9 +3,11 @@
 // Facts come from the Matrack repo (CLAUDE.md, README.md, shared/model.ts and the app's own
 // strings); nothing on the page claims more than the app does. Keep it in step when that changes.
 //
-// - No repository link anywhere on the page. The only outbound links are the admin panel and
-//   the author's site.
-// - The app has no public build and no store listing: never a download button or a store badge.
+// - No repository link anywhere on the page. The only outbound links are the admin panel, the
+//   author's site, the app's download files on expo.dev and the two iPhone install tools.
+// - The app has no store listing, so never a store badge. Agents download it from the "Get the
+//   app" section (#telechargement): its links live in src/landing/downloads.ts only, and a
+//   button is drawn only while its link is set.
 // - Statuses are set by hand by the admin. Never say or suggest that Mattrak works out lateness.
 // - Every plate goes through plateForDisplay (src/model.ts), via the Plate component.
 import type { LandingDict } from '../i18n/landing';
@@ -95,6 +97,18 @@ export const SECURITY_POINTS: (keyof LandingDict['security']['points'])[] = [
 ];
 
 export const FACTS: (keyof LandingDict['security']['facts'])[] = ['app', 'admin', 'reading', 'photos', 'data'];
+
+/* --------------------------------------------------------------- download */
+
+// The install steps of each card, in order. The links themselves are in downloads.ts.
+export const ANDROID_STEPS: (keyof LandingDict['download']['android']['steps'])[] = ['open', 'allow', 'install'];
+export const IOS_STEPS: (keyof LandingDict['download']['ios']['steps'])[] = ['sideload', 'devMode', 'refresh'];
+
+// The two tools that install an IPA with a free Apple ID (named in the first iPhone step).
+export const SIDELOAD_TOOLS = {
+  altstore: { name: 'AltStore', url: 'https://altstore.io' },
+  sideloadly: { name: 'Sideloadly', url: 'https://sideloadly.io' },
+} as const;
 
 /* ----------------------------------------------------------------- access */
 
