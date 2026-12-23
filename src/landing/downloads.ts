@@ -28,7 +28,15 @@ export interface Downloads {
 }
 
 export const DOWNLOADS: Downloads = {
-  android: { url: null, file: 'Mattrak.apk' },
-  ios: { url: null, file: 'Mattrak.ipa' },
-  updated: '2026-12-22',
+  android: {
+    url: 'https://expo.dev/artifacts/eas/pXFw0m0UCcRpk_maVN9dz4PEUutHHPysrQ5gUeq0YY8.apk',
+    file: 'Mattrak.apk',
+    size: 82,
+  },
+  ios: {
+    url: 'https://expo.dev/artifacts/eas/aVf9SlIUZ0hE92DuhOjB946XkMaPceV4s4APBoAR5rs.ipa',
+    file: 'Mattrak.ipa',
+    size: 14,
+  },
+  updated: '2026-12-23',
 };
