@@ -15,8 +15,8 @@ import type { IconName } from './components/Icon';
 import type { BadgeStatus } from './model';
 
 export const ADMIN_URL = '/admin';
-export const ADMIN_HOST = 'ybz-matrack.vercel.app/admin';
-export const AUTHOR_URL = 'https://ybz.vercel.app';
+export const ADMIN_HOST = 'matrack.benzriouil.com/admin';
+export const AUTHOR_URL = 'https://yassine.benzriouil.com';
 export const APP_VERSION = '2.0.0';
 
 /* ------------------------------------------------------------------- hero */

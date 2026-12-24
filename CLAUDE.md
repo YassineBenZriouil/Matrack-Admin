@@ -2,7 +2,7 @@
 
 The web admin panel of Mattrak, a plate-checking app for one car-rental company. The admin manages agents, vehicles, rentals and their statuses, reports and scans. Field agents use the mobile app in [Matrack-Mobile](https://github.com/YassineBenZriouil/Matrack-Mobile) (`~/Documents/Pro/Matrack`).
 
-Vite 8 + React 19 + React Router 8 + strict TypeScript, Firebase JS SDK 13 (Auth + Firestore, free Spark plan). Version 2.0.0. One site at https://ybz-matrack.vercel.app (Vercel project `ybz-matrack`) holds two apps:
+Vite 8 + React 19 + React Router 8 + strict TypeScript, Firebase JS SDK 13 (Auth + Firestore, free Spark plan). Version 2.0.0. One site at https://matrack.benzriouil.com (Vercel project `ybz-matrack`) holds two apps:
 
 - **The landing page at `/`** (`src/landing/`, entry `src/landing/main.tsx`).
 - **The admin dashboard under `/admin`** (everything else in `src/`, entry `src/admin-main.tsx`; React Router `basename="/admin"`, login at `/admin/connexion`).
@@ -101,6 +101,6 @@ These are the only React Bits components, and they're the documented exceptions 
 ## Deploying
 
 - Vercel project `ybz-matrack`, root `.`, framework Vite, the six `VITE_FIREBASE_*` env vars. `vercel deploy --prod`.
-- `ybz-matrack.vercel.app` must be in Firebase **Authentication > Settings > Authorized domains**.
+- `matrack.benzriouil.com` must be in Firebase **Authentication > Settings > Authorized domains**.
 - The pre-paint theme script in `index.html` defaults to system on `/` and dark under `/admin`; recompute its CSP hash after any edit.
 - First admin: created by hand in the console, see `docs/SETUP.md` §1.

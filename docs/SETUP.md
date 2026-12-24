@@ -36,11 +36,11 @@ Demo mode needs no Firebase: `VITE_DEMO=1 npm run dev`, or `?demo=1` in the URL 
 
 ## 3. Deploy on Vercel
 
-The hosted panel is at <https://ybz-matrack.vercel.app/admin> (Vercel project `ybz-matrack`).
+The hosted panel is at <https://matrack.benzriouil.com/admin> (Vercel project `ybz-matrack`).
 
 1. **Project settings:** Root Directory `.`, framework Vite. `vercel.json` sets the install (`npm ci`), the build (`npm run build`) and the output (`dist`), plus the SPA rewrite and the security headers (CSP, HSTS, `X-Frame-Options: DENY`, …).
 2. **Environment variables:** there is no `.env` on Vercel. Add the six `VITE_FIREBASE_*` variables from `.env.example` as project environment variables.
 3. **Deploy:** `vercel link` once, then `vercel deploy --prod`.
-4. **Authorized domain:** in the Firebase console, **Authentication > Settings > Authorized domains**, add `ybz-matrack.vercel.app`. Without it, signing in from the hosted panel fails.
+4. **Authorized domain:** in the Firebase console, **Authentication > Settings > Authorized domains**, add `matrack.benzriouil.com`. Without it, signing in from the hosted panel fails.
 
 The CSP allows the theme script in `index.html` by its hash. After editing that script, recompute the hash (the command is in `CLAUDE.md`) and replace it in `script-src` in `vercel.json`.

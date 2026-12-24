@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <b><a href="https://ybz-matrack.vercel.app">Website</a></b> ·
-  <a href="https://ybz-matrack.vercel.app/admin">Open the panel</a> ·
+  <b><a href="https://matrack.benzriouil.com">Website</a></b> ·
+  <a href="https://matrack.benzriouil.com/admin">Open the panel</a> ·
   <a href="https://github.com/YassineBenZriouil/Matrack-Mobile">Mobile app</a> ·
   <a href="#getting-started">Getting started</a>
 </p>
@@ -60,7 +60,7 @@ The Firestore rules, indexes and their tests live in [Matrack-Mobile](https://gi
 
 ## Getting started
 
-Use the hosted panel at [ybz-matrack.vercel.app](https://ybz-matrack.vercel.app/admin), or get to it from the [website](https://ybz-matrack.vercel.app). To run it yourself:
+Use the hosted panel at [matrack.benzriouil.com](https://matrack.benzriouil.com/admin), or get to it from the [website](https://matrack.benzriouil.com). To run it yourself:
 
 ```bash
 git clone https://github.com/YassineBenZriouil/Matrack-Admin.git
@@ -94,4 +94,4 @@ No open-source license has been chosen. All rights reserved. © Yassine Ben Zrio
 
 ## Author
 
-**Yassine Ben Zriouil** · [ybz.vercel.app](https://ybz.vercel.app) · [GitHub](https://github.com/YassineBenZriouil)
+**Yassine Ben Zriouil** · [yassine.benzriouil.com](https://yassine.benzriouil.com) · [GitHub](https://github.com/YassineBenZriouil)

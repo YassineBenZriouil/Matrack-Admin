@@ -104,12 +104,12 @@ export function Login() {
                     </form>
 
                     <p className="contact-line">
-                        {t.login.contactQuestion} <a href="https://ybz.vercel.app">{t.login.contactLink}</a>.
+                        {t.login.contactQuestion} <a href="https://yassine.benzriouil.com">{t.login.contactLink}</a>.
                     </p>
                 </div>
 
                 <p className="credit">
-                    {t.common.designedBy} <a href="https://ybz.vercel.app">Yassine Ben Zriouil</a>
+                    {t.common.designedBy} <a href="https://yassine.benzriouil.com">Yassine Ben Zriouil</a>
                 </p>
             </main>
         </div>
